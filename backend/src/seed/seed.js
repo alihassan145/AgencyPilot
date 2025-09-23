@@ -4,6 +4,8 @@ const { connectToDatabase } = require("../config/db");
 const { Department } = require("../models/Department");
 const { User } = require("../models/User");
 const { Client } = require("../models/Client");
+const { Role } = require("../models/Role");
+const { ensureDefaultRolesSeeded } = require("../middleware/permissions");
 
 async function run() {
   await connectToDatabase();
@@ -102,6 +104,51 @@ async function run() {
     });
   }
 
+  // Seed default roles with proper metadata
+  await ensureDefaultRolesSeeded();
+
+  // Update existing roles with display metadata
+  const roleMetadata = {
+    admin: {
+      displayName: "Administrator",
+      description: "Full control over all system features and data",
+      color: "red",
+      isCustom: false,
+    },
+    manager: {
+      displayName: "Manager",
+      description: "Team management with department-level access",
+      color: "orange",
+      isCustom: false,
+    },
+    employee: {
+      displayName: "Employee",
+      description: "Individual contributor with self-access",
+      color: "blue",
+      isCustom: false,
+    },
+    client: {
+      displayName: "Client",
+      description: "External client with project-specific access",
+      color: "green",
+      isCustom: false,
+    },
+  };
+
+  for (const [roleName, metadata] of Object.entries(roleMetadata)) {
+    await Role.findOneAndUpdate(
+      { name: roleName },
+      {
+        displayName: metadata.displayName,
+        description: metadata.description,
+        color: metadata.color,
+        isCustom: metadata.isCustom,
+        isActive: true,
+      },
+      { upsert: false }
+    );
+  }
+
   console.log("Seed complete:", {
     // adminEmail,
     // managerEmail,
@@ -109,6 +156,7 @@ async function run() {
     clientUserEmail,
     clientCompany: clientDoc.companyName,
     departments: departments.length,
+    rolesSeeded: Object.keys(roleMetadata).length,
   });
   await mongoose.connection.close();
 }

@@ -1,0 +1,303 @@
+/* High Contrast Mode Styles for Role Management */
+
+/* Base high contrast styles */
+.high-contrast-mode {
+  --role-admin-color: #000000;
+  --role-manager-color: #000000;
+  --role-employee-color: #000000;
+  --role-client-color: #000000;
+
+  --text-primary: #000000;
+  --text-secondary: #000000;
+  --bg-primary: #ffffff;
+  --bg-secondary: #f5f5f5;
+  --border-color: #000000;
+  --focus-color: #0000ff;
+}
+
+/* High contrast role indicators */
+.high-contrast-mode .role-indicator {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+  font-weight: bold !important;
+}
+
+/* High contrast permission badges */
+.high-contrast-mode .permission-badge-granted {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+}
+
+.high-contrast-mode .permission-badge-denied {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border: 2px solid #000000 !important;
+}
+
+/* High contrast buttons */
+.high-contrast-mode button {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+  font-weight: bold !important;
+}
+
+.high-contrast-mode button:hover {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+}
+
+.high-contrast-mode button:focus {
+  outline: 3px solid #0000ff !important;
+  outline-offset: 2px !important;
+}
+
+/* High contrast form elements */
+.high-contrast-mode input,
+.high-contrast-mode select,
+.high-contrast-mode textarea {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+}
+
+.high-contrast-mode input:focus,
+.high-contrast-mode select:focus,
+.high-contrast-mode textarea:focus {
+  outline: 3px solid #0000ff !important;
+  outline-offset: 2px !important;
+}
+
+/* High contrast cards and containers */
+.high-contrast-mode .card,
+.high-contrast-mode .modal,
+.high-contrast-mode .dropdown {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+}
+
+/* High contrast links */
+.high-contrast-mode a {
+  color: #0000ff !important;
+  text-decoration: underline !important;
+  font-weight: bold !important;
+}
+
+.high-contrast-mode a:visited {
+  color: #800080 !important;
+}
+
+.high-contrast-mode a:hover,
+.high-contrast-mode a:focus {
+  background-color: #ffff00 !important;
+  color: #000000 !important;
+  outline: 2px solid #000000 !important;
+}
+
+/* High contrast status indicators */
+.high-contrast-mode .status-active {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+}
+
+.high-contrast-mode .status-inactive {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border: 2px solid #000000 !important;
+}
+
+/* High contrast permission matrix */
+.high-contrast-mode .permission-item {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+}
+
+.high-contrast-mode .permission-item.granted {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 3px solid #000000 !important;
+}
+
+.high-contrast-mode .permission-item.denied {
+  background-color: #f5f5f5 !important;
+  color: #000000 !important;
+  border: 1px solid #000000 !important;
+}
+
+/* High contrast toggle switches */
+.high-contrast-mode .toggle-switch {
+  background-color: #ffffff !important;
+  border: 2px solid #000000 !important;
+}
+
+.high-contrast-mode .toggle-switch.checked {
+  background-color: #000000 !important;
+}
+
+.high-contrast-mode .toggle-switch .toggle-thumb {
+  background-color: #ffffff !important;
+  border: 1px solid #000000 !important;
+}
+
+/* High contrast focus indicators */
+.high-contrast-mode *:focus {
+  outline: 3px solid #0000ff !important;
+  outline-offset: 2px !important;
+}
+
+/* High contrast error states */
+.high-contrast-mode .error {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 3px solid #000000 !important;
+}
+
+.high-contrast-mode .error::before {
+  content: "⚠ ";
+  font-weight: bold;
+}
+
+/* High contrast success states */
+.high-contrast-mode .success {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 3px solid #000000 !important;
+}
+
+.high-contrast-mode .success::before {
+  content: "✓ ";
+  font-weight: bold;
+}
+
+/* Screen reader only content */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Focus visible for keyboard navigation */
+.focus-visible:focus {
+  outline: 2px solid #4f46e5;
+  outline-offset: 2px;
+}
+
+/* Reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* High contrast media query support */
+@media (prefers-contrast: high) {
+  :root {
+    --role-admin-color: #000000;
+    --role-manager-color: #000000;
+    --role-employee-color: #000000;
+    --role-client-color: #000000;
+  }
+
+  /* Apply high contrast styles automatically */
+  .role-indicator {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    border: 2px solid #000000 !important;
+    font-weight: bold !important;
+  }
+
+  button {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    border: 2px solid #000000 !important;
+    font-weight: bold !important;
+  }
+
+  button:hover {
+    background-color: #000000 !important;
+    color: #ffffff !important;
+  }
+
+  input,
+  select,
+  textarea {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    border: 2px solid #000000 !important;
+  }
+}
+
+/* Print styles for accessibility */
+@media print {
+  .role-indicator {
+    background-color: transparent !important;
+    color: #000000 !important;
+    border: 1px solid #000000 !important;
+  }
+
+  .permission-badge {
+    background-color: transparent !important;
+    color: #000000 !important;
+    border: 1px solid #000000 !important;
+  }
+
+  /* Hide interactive elements in print */
+  button:not(.print-visible),
+  .modal,
+  .dropdown {
+    display: none !important;
+  }
+}
+
+/* Large text support */
+@media (min-resolution: 192dpi) {
+  .role-indicator,
+  .permission-badge,
+  button {
+    font-size: 1.1em;
+    line-height: 1.4;
+  }
+}
+
+/* Color blind friendly patterns */
+.colorblind-friendly .permission-granted::after {
+  content: " ✓";
+  font-weight: bold;
+}
+
+.colorblind-friendly .permission-denied::after {
+  content: " ✗";
+  font-weight: bold;
+}
+
+.colorblind-friendly .role-admin::before {
+  content: "🔴 ";
+}
+
+.colorblind-friendly .role-manager::before {
+  content: "🟠 ";
+}
+
+.colorblind-friendly .role-employee::before {
+  content: "🔵 ";
+}
+
+.colorblind-friendly .role-client::before {
+  content: "🟢 ";
+}

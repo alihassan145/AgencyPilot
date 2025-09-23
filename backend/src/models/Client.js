@@ -8,6 +8,7 @@ const clientSchema = new mongoose.Schema(
     email: { type: String, required: true, trim: true, lowercase: true },
     address: { type: String, trim: true },
     plan: { type: String, trim: true },
+    startDate: { type: Date }, // New field for plan start date
     expiryDate: { type: Date },
     price: { type: Number },
     whatsappGroupLink: { type: String, trim: true },

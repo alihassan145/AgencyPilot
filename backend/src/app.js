@@ -4,6 +4,7 @@ const morgan = require("morgan");
 const cookieParser = require("cookie-parser");
 const routes = require("./routes");
 const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
+const { securityMonitoring } = require("./middleware/securityMonitoring");
 const swaggerUi = require("swagger-ui-express");
 const { swaggerSpec } = require("./docs/swagger");
 
@@ -22,6 +23,9 @@ function createApp() {
 
   app.get("/api/docs.json", (req, res) => res.json(swaggerSpec));
   app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+
+  // Add security monitoring middleware
+  app.use(securityMonitoring);
 
   app.use("/api", routes);
 

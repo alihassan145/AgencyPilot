@@ -2,6 +2,11 @@ const jwt = require("jsonwebtoken");
 const bcrypt = require("bcryptjs");
 const { User, ROLES } = require("../models/User");
 const { asyncHandler } = require("../utils/asyncHandler");
+const { AuditService } = require("../services/audit.service");
+const {
+  trackFailedLogin,
+  checkAccountLockout,
+} = require("../middleware/securityMonitoring");
 
 function signToken(user) {
   return jwt.sign(
@@ -46,12 +51,66 @@ const register = asyncHandler(async (req, res) => {
 
 const login = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
-  const user = await User.findOne({ email }).select("+password");
-  if (!user) return res.status(401).json({ message: "Invalid credentials" });
+
+  // Check if account is locked before attempting login
+  const lockoutStatus = await checkAccountLockout(email);
+  if (lockoutStatus.locked) {
+    return res.status(423).json({
+      message: lockoutStatus.message,
+      lockedUntil: lockoutStatus.expiresAt,
+    });
+  }
+
+  const user = await User.findOne({ email }).select(
+    "+password +isLocked +lockoutExpires"
+  );
+
+  if (!user) {
+    // Track failed login attempt
+    const result = await trackFailedLogin(email, req);
+    return res.status(401).json({
+      message: "Invalid credentials",
+      attemptsRemaining: result.attemptsRemaining,
+    });
+  }
+
   const ok = await user.comparePassword(password);
-  if (!ok) return res.status(401).json({ message: "Invalid credentials" });
+  if (!ok) {
+    // Track failed login attempt
+    const result = await trackFailedLogin(email, req);
+    if (result.locked) {
+      return res.status(423).json({ message: result.message });
+    }
+    return res.status(401).json({
+      message: "Invalid credentials",
+      attemptsRemaining: result.attemptsRemaining,
+    });
+  }
+
+  // Check if user account is active
+  if (!user.isActive) {
+    return res.status(403).json({ message: "Account is deactivated" });
+  }
+
+  // Update last login
+  user.lastLogin = new Date();
+  user.failedLoginAttempts = 0; // Reset failed attempts on successful login
+  user.lastFailedLogin = null;
+  await user.save();
+
+  // Log successful login
+  await AuditService.logLoginSuccess(user._id, req);
+
   const token = signToken(user);
-  res.json({ token, user: { id: user._id, name: user.name, role: user.role } });
+  res.json({
+    token,
+    user: {
+      id: user._id,
+      name: user.name,
+      role: user.role,
+      mustChangePassword: user.mustChangePassword,
+    },
+  });
 });
 
 const changePassword = asyncHandler(async (req, res) => {
@@ -61,8 +120,14 @@ const changePassword = asyncHandler(async (req, res) => {
   const ok = await user.comparePassword(currentPassword);
   if (!ok)
     return res.status(400).json({ message: "Current password incorrect" });
+
   user.password = newPassword;
+  user.mustChangePassword = false; // Clear force change flag if set
   await user.save();
+
+  // Log password change
+  await AuditService.logPasswordChange(user._id, req);
+
   res.json({ message: "Password updated" });
 });
 
@@ -75,8 +140,10 @@ const adminResetPassword = asyncHandler(async (req, res) => {
     await target.save();
     res.json({ message: "Password reset" });
   } catch (error) {
-    console.error('Error resetting password:', error);
-    res.status(500).json({ message: 'Failed to reset password', error: error.message });
+    console.error("Error resetting password:", error);
+    res
+      .status(500)
+      .json({ message: "Failed to reset password", error: error.message });
   }
 });
 

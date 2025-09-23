@@ -1,6 +1,7 @@
 import Dashboard from "./pages/Dashboard";
 import Login from "./pages/Login";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import { RoleProvider } from "./context/RoleContext";
 
 function AppInner() {
   const { user } = useAuth();
@@ -11,7 +12,9 @@ function AppInner() {
 function App() {
   return (
     <AuthProvider>
-      <AppInner />
+      <RoleProvider>
+        <AppInner />
+      </RoleProvider>
     </AuthProvider>
   );
 }

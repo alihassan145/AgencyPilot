@@ -5,12 +5,24 @@ const mongoose = require("mongoose");
 // permissions: a map of permission-key -> boolean
 const roleSchema = new mongoose.Schema(
   {
-    name: { type: String, required: true, unique: true, index: true, trim: true },
+    name: {
+      type: String,
+      required: true,
+      unique: true,
+      index: true,
+      trim: true,
+    },
+    displayName: { type: String, required: true },
+    description: { type: String },
+    color: { type: String, default: "blue" },
+    isCustom: { type: Boolean, default: true },
+    isActive: { type: Boolean, default: true },
     permissions: {
       type: Map,
       of: Boolean,
       default: {},
     },
+    createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
   },
   { timestamps: true }
 );

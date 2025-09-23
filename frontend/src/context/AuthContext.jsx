@@ -38,8 +38,19 @@ export function AuthProvider({ children }) {
     setUser(null);
   };
 
+  // Allow updating user object (e.g., switching role) while preserving other fields
+  const updateUser = (updatesOrUpdater) => {
+    setUser((prev) => {
+      const next =
+        typeof updatesOrUpdater === "function"
+          ? updatesOrUpdater(prev)
+          : { ...prev, ...updatesOrUpdater };
+      return next;
+    });
+  };
+
   const value = useMemo(
-    () => ({ token, user, loading, login, logout }),
+    () => ({ token, user, loading, login, logout, updateUser }),
     [token, user, loading]
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -14,6 +14,7 @@ import {
   Tooltip,
 } from "recharts";
 import { usePermissions } from "../../hooks/usePermissions";
+import { ScopeBasedContent } from "../../components/AccessControlWrapper";
 
 const COLORS = ["#3B82F6", "#FACC15", "#10B981"];
 
@@ -29,7 +30,7 @@ function useAdminStats(canViewDashboard) {
 }
 
 export default function AdminDashboard() {
-  const { anyPerm } = usePermissions();
+  const { anyPerm, getAccessLevel, isAdmin, isManager } = usePermissions();
   const canViewDashboard = anyPerm([
     "dashboard-view-all",
     "dashboard-view-team",
@@ -46,7 +47,13 @@ export default function AdminDashboard() {
     "tasks-view-self",
   ]);
 
-  const { clients, activeTasks, completedTasks } = useAdminStats(canViewDashboard);
+  // Get access levels for scope-based filtering
+  const dashboardScope = getAccessLevel("dashboard");
+  const clientsScope = getAccessLevel("clients");
+  const tasksScope = getAccessLevel("tasks");
+
+  const { clients, activeTasks, completedTasks } =
+    useAdminStats(canViewDashboard);
   const [clientGrowthData, setClientGrowthData] = useState([]);
   const [recentActivities, setRecentActivities] = useState([]);
   const [teamPerformance, setTeamPerformance] = useState([]);
@@ -177,8 +184,20 @@ export default function AdminDashboard() {
       } catch (error) {
         console.error("Error fetching team performance:", error);
         setTeamPerformance([
-          { name: "John Smith", role: "Design", progress: 0, tasks: "0/1", avatar: "J" },
-          { name: "Sarah Johnson", role: "SEO", progress: 0, tasks: "0/1", avatar: "S" },
+          {
+            name: "John Smith",
+            role: "Design",
+            progress: 0,
+            tasks: "0/1",
+            avatar: "J",
+          },
+          {
+            name: "Sarah Johnson",
+            role: "SEO",
+            progress: 0,
+            tasks: "0/1",
+            avatar: "S",
+          },
         ]);
       } finally {
         setLoading(false);
@@ -188,7 +207,10 @@ export default function AdminDashboard() {
   }, [canViewTasks]);
 
   const pieData = [
-    { name: "To Do", value: Math.max(0, activeTasks - Math.floor(activeTasks / 2)) },
+    {
+      name: "To Do",
+      value: Math.max(0, activeTasks - Math.floor(activeTasks / 2)),
+    },
     { name: "In Progress", value: Math.floor(activeTasks / 2) },
     { name: "Completed", value: completedTasks },
   ];
@@ -223,48 +245,135 @@ export default function AdminDashboard() {
     return iconMap[action] || "📄";
   };
   return (
-    <div className="py-6  bg-gray-50 min-h-screen mx-28">
-      <div>
-        <h1 className="text-3xl font-bold text-gray-800">
-          Welcome back, Admin!
-        </h1>
-        <p className="text-gray-500 mt-1">
-          Here's what's happening with your agency today.
-        </p>
+    <div className="py-6 bg-gray-50 min-h-screen mx-28">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-800">
+            Welcome back,{" "}
+            {isAdmin() ? "Admin" : isManager() ? "Manager" : "User"}!
+          </h1>
+          <p className="text-gray-500 mt-1">
+            Here's what's happening with your agency today.
+          </p>
+        </div>
+
+        {/* Access Level Indicators */}
+        <div className="flex items-center space-x-2">
+          {dashboardScope && (
+            <span
+              className={`px-3 py-1 rounded-full text-xs font-medium ${
+                dashboardScope === "all"
+                  ? "bg-green-100 text-green-700"
+                  : dashboardScope === "team"
+                  ? "bg-blue-100 text-blue-700"
+                  : "bg-yellow-100 text-yellow-700"
+              }`}
+            >
+              Dashboard: {dashboardScope.toUpperCase()}
+            </span>
+          )}
+        </div>
       </div>
+
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 my-6">
-        {canViewTasks && (
-          <Card
-            title="Active Tasks"
-            value={String(activeTasks)}
-            subtitle="Currently in progress"
-            color="from-green-600 to-teal-600"
-            icon="📝"
-          />
-        )}
-        {canViewTasks && (
-          <Card
-            title="Completed"
-            value={String(completedTasks)}
-            subtitle="Total completed"
-            color="from-orange-600 to-amber-600"
-            icon="✔️"
-          />
-        )}
-        {canViewClients && (
-          <Card
-            title="Clients"
-            value={String(clients || 0)}
-            subtitle="Total"
-            color="from-blue-600 to-sky-600"
-            icon="🏢"
-          />
-        )}
+        <ScopeBasedContent
+          resource="tasks"
+          allContent={
+            <Card
+              title="Active Tasks"
+              value={String(activeTasks)}
+              subtitle={`All tasks (${tasksScope} access)`}
+              color="from-green-600 to-teal-600"
+              icon="📝"
+            />
+          }
+          teamContent={
+            <Card
+              title="Team Tasks"
+              value={String(activeTasks)}
+              subtitle={`Team tasks (${tasksScope} access)`}
+              color="from-green-600 to-teal-600"
+              icon="📝"
+            />
+          }
+          selfContent={
+            <Card
+              title="My Tasks"
+              value={String(activeTasks)}
+              subtitle={`Personal tasks (${tasksScope} access)`}
+              color="from-green-600 to-teal-600"
+              icon="📝"
+            />
+          }
+        />
+
+        <ScopeBasedContent
+          resource="tasks"
+          allContent={
+            <Card
+              title="Completed"
+              value={String(completedTasks)}
+              subtitle={`All completed (${tasksScope} access)`}
+              color="from-orange-600 to-amber-600"
+              icon="✔️"
+            />
+          }
+          teamContent={
+            <Card
+              title="Team Completed"
+              value={String(completedTasks)}
+              subtitle={`Team completed (${tasksScope} access)`}
+              color="from-orange-600 to-amber-600"
+              icon="✔️"
+            />
+          }
+          selfContent={
+            <Card
+              title="My Completed"
+              value={String(completedTasks)}
+              subtitle={`Personal completed (${tasksScope} access)`}
+              color="from-orange-600 to-amber-600"
+              icon="✔️"
+            />
+          }
+        />
+
+        <ScopeBasedContent
+          resource="clients"
+          allContent={
+            <Card
+              title="All Clients"
+              value={String(clients || 0)}
+              subtitle={`Organization-wide (${clientsScope} access)`}
+              color="from-blue-600 to-sky-600"
+              icon="🏢"
+            />
+          }
+          teamContent={
+            <Card
+              title="Team Clients"
+              value={String(clients || 0)}
+              subtitle={`Team clients (${clientsScope} access)`}
+              color="from-blue-600 to-sky-600"
+              icon="🏢"
+            />
+          }
+          selfContent={
+            <Card
+              title="My Clients"
+              value={String(clients || 0)}
+              subtitle={`Personal clients (${clientsScope} access)`}
+              color="from-blue-600 to-sky-600"
+              icon="🏢"
+            />
+          }
+        />
+
         {canViewDashboard && (
           <Card
             title="Overview"
             value={String((activeTasks || 0) + (completedTasks || 0))}
-            subtitle="Tasks overall"
+            subtitle={`Tasks overview (${dashboardScope} access)`}
             color="from-purple-600 to-indigo-600"
             icon="📊"
           />
@@ -272,7 +381,9 @@ export default function AdminDashboard() {
       </div>
       {canViewClients && (
         <div className="bg-white p-6 rounded-2xl shadow mb-6">
-          <h2 className="font-semibold text-lg text-gray-800 mb-4">Client Growth</h2>
+          <h2 className="font-semibold text-lg text-gray-800 mb-4">
+            Client Growth
+          </h2>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={clientGrowthData}>
@@ -287,18 +398,26 @@ export default function AdminDashboard() {
       )}
       {canViewDashboard && (
         <div className="bg-white p-6 rounded-2xl shadow mb-6">
-          <h2 className="font-semibold text-lg text-gray-800 mb-4">Recent Activities</h2>
+          <h2 className="font-semibold text-lg text-gray-800 mb-4">
+            Recent Activities
+          </h2>
           <ul className="space-y-3 text-sm text-gray-700">
             {recentActivities.map((a) => (
               <li key={a._id} className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <span className="text-xl">{getActivityIcon(a.action)}</span>
                   <div>
-                    <div className="text-gray-900 font-medium">{a.description}</div>
-                    <div className="text-gray-500 text-xs">{formatTimeAgo(a.createdAt)}</div>
+                    <div className="text-gray-900 font-medium">
+                      {a.description}
+                    </div>
+                    <div className="text-gray-500 text-xs">
+                      {formatTimeAgo(a.createdAt)}
+                    </div>
                   </div>
                 </div>
-                <div className="text-xs text-gray-500">{a.user?.name || "System"}</div>
+                <div className="text-xs text-gray-500">
+                  {a.user?.name || "System"}
+                </div>
               </li>
             ))}
           </ul>
@@ -306,7 +425,9 @@ export default function AdminDashboard() {
       )}
       {canViewTasks && (
         <div className="bg-white p-6 rounded-2xl shadow">
-          <h2 className="font-semibold text-lg text-gray-800 mb-4">Team Performance</h2>
+          <h2 className="font-semibold text-lg text-gray-800 mb-4">
+            Team Performance
+          </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {teamPerformance.map((m, idx) => (
               <TeamMember key={idx} {...m} />
@@ -320,7 +441,9 @@ export default function AdminDashboard() {
 
 function Card({ title, value, subtitle, color, icon }) {
   return (
-    <div className={`p-4 rounded-2xl shadow text-white bg-gradient-to-br ${color}`}>
+    <div
+      className={`p-4 rounded-2xl shadow text-white bg-gradient-to-br ${color}`}
+    >
       <div className="text-sm font-medium">{title}</div>
       <div className="text-3xl font-bold flex items-center justify-between mt-1">
         {value} <span className="text-2xl">{icon}</span>
@@ -333,7 +456,10 @@ function Card({ title, value, subtitle, color, icon }) {
 function Legend({ label, color }) {
   return (
     <div className="flex items-center space-x-2">
-      <div className="w-3 h-3 rounded-full" style={{ backgroundColor: color }}></div>
+      <div
+        className="w-3 h-3 rounded-full"
+        style={{ backgroundColor: color }}
+      ></div>
       <span className="text-xs text-gray-600">{label}</span>
     </div>
   );
@@ -353,7 +479,10 @@ function TeamMember({ name, role, progress, tasks, avatar }) {
       </div>
       <div className="mt-3">
         <div className="h-2 bg-gray-100 rounded">
-          <div className="h-2 bg-emerald-500 rounded" style={{ width: `${progress}%` }} />
+          <div
+            className="h-2 bg-emerald-500 rounded"
+            style={{ width: `${progress}%` }}
+          />
         </div>
         <div className="text-xs text-gray-500 mt-1">{tasks} tasks</div>
       </div>

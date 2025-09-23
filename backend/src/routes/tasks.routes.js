@@ -8,35 +8,59 @@ const {
   getTask,
   updateTask,
   deleteTask,
+  approveTask,
+  getPendingTasks,
+  getClientDashboard,
 } = require("../controllers/tasks.controller");
 
 router.use(authenticate);
+
+// Client dashboard endpoint
+router.get("/client/dashboard", allowRoles("client"), getClientDashboard);
+
+// Pending tasks for approval
+router.get("/pending", allowRoles("manager+"), getPendingTasks);
+
+// Task approval endpoint
+router.post(
+  "/:taskId/approve",
+  allowRoles("manager+"),
+  [
+    param("taskId").isString().notEmpty(),
+    body("approved").isBoolean(),
+    body("rejectionReason").optional().isString(),
+  ],
+  validate,
+  approveTask
+);
 
 router.get("/", listTasks);
 router.get("/:id", getTask);
 router.post(
   "/",
-  allowRoles("manager+"),
+  allowRoles("client+"), // Allow clients to create tasks
   [
     body("title").isString().notEmpty(),
-    body("assignedTo").isString().notEmpty(),
-    body("reportingManager").isString().notEmpty(),
+    body("assignedTo").optional().isString(),
+    body("reportingManager").optional().isString(),
     body("priority").optional().isIn(["low", "medium", "high"]),
     body("status").optional().isIn(["todo", "in_progress", "done"]),
+    body("projectId").optional().isString(),
+    body("projectName").optional().isString(),
   ],
   validate,
   createTask
 );
 router.patch(
   "/:id",
-  allowRoles("employee+"),
+  allowRoles("client+"), // Allow clients to update their tasks
   [param("id").isString().notEmpty()],
   validate,
   updateTask
-); // employees can update status; managers/admins can update all
+);
 router.delete(
   "/:id",
-  allowRoles("manager+"),
+  allowRoles("client+"), // Allow clients to delete their pending tasks
   [param("id").isString().notEmpty()],
   validate,
   deleteTask

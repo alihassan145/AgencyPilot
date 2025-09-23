@@ -7,6 +7,7 @@ import {
   deleteClient as deleteClientThunk,
 } from "../../store/clientsSlice";
 import { usePermissions } from "../../hooks/usePermissions";
+import PermissionAwareTable from "../../components/PermissionAwareTable";
 
 // CSV Export utility function
 const exportToCSV = (data, filename = "clients.csv") => {
@@ -87,11 +88,11 @@ export default function ClientManagement() {
 
   // Get permissions for client operations using generic hasPerm function
   const { hasPerm } = usePermissions();
-  const canViewClients = hasPerm('clients-view');
-  const canAddClients = hasPerm('clients-add');
-  const canEditClients = hasPerm('clients-edit');
-  const canDeleteClients = hasPerm('clients-delete');
-  const canExportClients = hasPerm('clients-export');
+  const canViewClients = hasPerm("clients-view");
+  const canAddClients = hasPerm("clients-add");
+  const canEditClients = hasPerm("clients-edit");
+  const canDeleteClients = hasPerm("clients-delete");
+  const canExportClients = hasPerm("clients-export");
 
   useEffect(() => {
     if (canViewClients) {
@@ -200,8 +201,12 @@ export default function ClientManagement() {
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
           <div className="text-6xl mb-4">🔒</div>
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">Access Denied</h1>
-          <p className="text-gray-600">You don't have permission to view client management.</p>
+          <h1 className="text-2xl font-bold text-gray-900 mb-2">
+            Access Denied
+          </h1>
+          <p className="text-gray-600">
+            You don't have permission to view client management.
+          </p>
         </div>
       </div>
     );
@@ -399,7 +404,10 @@ export default function ClientManagement() {
             <h3 className="text-lg font-semibold">
               {editing ? "Edit Client" : "Add New Client"}
             </h3>
-            <form onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <form
+              onSubmit={handleSubmit}
+              className="grid grid-cols-1 sm:grid-cols-2 gap-4"
+            >
               <Text
                 label="Company Name"
                 value={form.companyName}

@@ -19,7 +19,24 @@ const userSchema = new mongoose.Schema(
     department: { type: mongoose.Schema.Types.ObjectId, ref: "Department" },
     reportingManagers: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
     client: { type: mongoose.Schema.Types.ObjectId, ref: "Client" },
+    // Client-specific fields for project isolation
+    clientProjects: [
+      {
+        projectId: { type: String, trim: true },
+        projectName: { type: String, trim: true },
+        isActive: { type: Boolean, default: true },
+      },
+    ],
     isActive: { type: Boolean, default: true },
+    // New fields for enhanced role management
+    mustChangePassword: { type: Boolean, default: false },
+    lastLogin: { type: Date },
+    createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    // Security fields for account lockout
+    isLocked: { type: Boolean, default: false },
+    lockoutExpires: { type: Date },
+    failedLoginAttempts: { type: Number, default: 0 },
+    lastFailedLogin: { type: Date },
   },
   { timestamps: true }
 );

@@ -11,38 +11,166 @@ import {
   FaBell,
   FaAddressBook,
   FaShieldAlt,
+  FaCog,
+  FaPlus,
+  FaSearch,
+  FaFilter,
+  FaEllipsisV,
 } from "react-icons/fa";
 import { useState, useEffect, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchNotifications } from "../store/notificationsSlice";
 import { useAuth } from "../context/AuthContext";
 import { usePermissions } from "../hooks/usePermissions";
+import RoleSelector, { RoleSwitchingModal } from "./RoleSelector";
+import ClientNav from "./ClientNav";
 
-// Centralized navigation config: define tabs once and assign per role
+// Enhanced navigation config with permission requirements and role-based styling
 const TABS = {
-  dashboard: { key: "dashboard", label: "Dashboard", icon: <FaChartLine /> },
-  clients: { key: "clients", label: "Clients", icon: <FaBuilding /> },
-  tasks: { key: "tasks", label: "Tasks", icon: <FaTasks /> },
-  team: { key: "team", label: "Team", icon: <FaUsers /> },
-  calendar: { key: "calendar", label: "Calendar", icon: <FaCalendarAlt /> },
-  reports: { key: "reports", label: "Reports", icon: <FaClipboardList /> },
-  attendance: { key: "attendance", label: "Attendance", icon: <FaClock /> },
-  leaves: { key: "leaves", label: "Leaves", icon: <FaLeaf /> },
-  leads: { key: "leads", label: "Leads", icon: <FaAddressBook /> },
-  payroll: { key: "payroll", label: "Payroll", icon: <FaMoneyBill /> },
+  dashboard: {
+    key: "dashboard",
+    label: "Dashboard",
+    icon: <FaChartLine />,
+    permissions: [
+      "dashboard-view-self",
+      "dashboard-view-team",
+      "dashboard-view-all",
+    ],
+    priority: 1,
+    category: "core",
+  },
+  clients: {
+    key: "clients",
+    label: "Clients",
+    icon: <FaBuilding />,
+    permissions: ["clients-view-self", "clients-view-team", "clients-view-all"],
+    priority: 2,
+    category: "business",
+  },
+  leads: {
+    key: "leads",
+    label: "Leads",
+    icon: <FaAddressBook />,
+    permissions: ["leads-view-self", "leads-view-team", "leads-view-all"],
+    priority: 3,
+    category: "business",
+  },
+  tasks: {
+    key: "tasks",
+    label: "Tasks",
+    icon: <FaTasks />,
+    permissions: ["tasks-view-self", "tasks-view-team", "tasks-view-all"],
+    priority: 4,
+    category: "core",
+  },
+  calendar: {
+    key: "calendar",
+    label: "Calendar",
+    icon: <FaCalendarAlt />,
+    permissions: [
+      "calendar-view-self",
+      "calendar-view-team",
+      "calendar-view-all",
+    ],
+    priority: 5,
+    category: "core",
+  },
+  team: {
+    key: "team",
+    label: "Team",
+    icon: <FaUsers />,
+    permissions: ["team-view-team", "team-view-all"],
+    priority: 6,
+    category: "management",
+    adminOnly: false,
+  },
+  attendance: {
+    key: "attendance",
+    label: "Attendance",
+    icon: <FaClock />,
+    permissions: [
+      "attendance-view-self",
+      "attendance-view-team",
+      "attendance-view-all",
+    ],
+    priority: 7,
+    category: "hr",
+  },
+  leaves: {
+    key: "leaves",
+    label: "Leaves",
+    icon: <FaLeaf />,
+    permissions: ["leaves-view-self", "leaves-view-team", "leaves-view-all"],
+    priority: 8,
+    category: "hr",
+  },
+  payroll: {
+    key: "payroll",
+    label: "Payroll",
+    icon: <FaMoneyBill />,
+    permissions: ["payroll-view-self", "payroll-view-team", "payroll-view-all"],
+    priority: 9,
+    category: "hr",
+  },
+  reports: {
+    key: "reports",
+    label: "Reports",
+    icon: <FaClipboardList />,
+    permissions: ["reports-view-self", "reports-view-team", "reports-view-all"],
+    priority: 10,
+    category: "analytics",
+  },
   notifications: {
     key: "notifications",
     label: "Notifications",
     icon: <FaBell />,
+    permissions: [
+      "notifications-view-self",
+      "notifications-view-team",
+      "notifications-view-all",
+    ],
+    priority: 11,
+    category: "core",
   },
   "access-control": {
     key: "access-control",
     label: "Access Control",
     icon: <FaShieldAlt />,
+    permissions: ["settings-manage-permissions"],
+    priority: 12,
+    category: "admin",
+    adminOnly: true,
+  },
+  "role-management": {
+    key: "role-management",
+    label: "Role Management",
+    icon: <FaUsers />,
+    permissions: ["settings-manage-roles"],
+    priority: 13,
+    category: "admin",
+    adminOnly: true,
+  },
+  "audit-trail": {
+    key: "audit-trail",
+    label: "Audit Trail",
+    icon: <FaClipboardList />,
+    permissions: ["audit-view"],
+    priority: 14,
+    category: "admin",
+    adminOnly: true,
+  },
+  "security-dashboard": {
+    key: "security-dashboard",
+    label: "Security",
+    icon: <FaShieldAlt />,
+    permissions: ["audit-view"],
+    priority: 15,
+    category: "admin",
+    adminOnly: true,
   },
 };
 
-// Fallback role-based nav (aligned with backend PERMISSIONS matrix)
+// Enhanced role-based navigation with fallback support
 const ROLE_NAV_ITEMS = {
   admin: [
     "dashboard",
@@ -57,81 +185,190 @@ const ROLE_NAV_ITEMS = {
     "reports",
     "notifications",
     "access-control",
+    "role-management",
   ],
   manager: [
     "dashboard",
-    "clients", // manager has clients-view-self
-    "leads", // manager has leads-view-self
-    "tasks", // manager has tasks-view-self
-    "calendar", // manager has calendar-view-self
-    "reports", // manager has reports-view-self
-    "attendance", // manager has attendance-view-self
-    "leaves", // manager has leaves-view-self
-    "payroll", // manager has payroll-view-self
-    "notifications", // manager has notifications-view-team/self
+    "clients",
+    "leads",
+    "tasks",
+    "team",
+    "calendar",
+    "attendance",
+    "leaves",
+    "payroll",
+    "reports",
+    "notifications",
   ],
   employee: [
-    "dashboard", // employee has dashboard-view-self
-    "clients", // employee has clients-view-self
-    "leads", // employee has leads-view-self
-    "tasks", // employee has tasks-view-self
-    "calendar", // employee has calendar-view-self
-    "reports", // employee has reports-view-self
-    "attendance", // employee has attendance-view-self
-    "leaves", // employee has leaves-view-self
-    "payroll", // employee has payroll-view-self
-    "notifications", // employee has notifications-view-self
+    "dashboard",
+    "clients",
+    "leads",
+    "tasks",
+    "calendar",
+    "attendance",
+    "leaves",
+    "payroll",
+    "reports",
+    "notifications",
   ],
-  client: [
-    "dashboard", // client has dashboard-view-self
-    "tasks", // client has tasks-view-self
-    "calendar", // client has calendar-view-self
-    "reports", // client has reports-view-self
-    "notifications", // client has notifications-view-self
-  ],
+  client: ["dashboard", "tasks", "calendar", "reports", "notifications"],
 };
 
-// Map each tab to the minimum permission keys that grant visibility
-const TAB_PERMISSIONS = {
-  dashboard: ["dashboard-view-self", "dashboard-view-team", "dashboard-view-all"],
-  clients: ["clients-view-self", "clients-view-team", "clients-view-all"],
-  leads: ["leads-view-self", "leads-view-team", "leads-view-all"],
-  tasks: ["tasks-view-self", "tasks-view-team", "tasks-view-all"],
-  team: ["team-view-self", "team-view-team", "team-view-all"],
-  calendar: ["calendar-view-self", "calendar-view-team", "calendar-view-all"],
-  reports: ["reports-view-self", "reports-view-team", "reports-view-all"],
-  attendance: ["attendance-view-self", "attendance-view-team", "attendance-view-all"],
-  leaves: ["leaves-view-self", "leaves-view-team", "leaves-view-all"],
-  payroll: ["payroll-view-self", "payroll-view-team", "payroll-view-all"],
-  notifications: ["notifications-view-self", "notifications-view-team", "notifications-view-all"],
-  // access-control handled explicitly below
+// Role-based styling and indicators
+const ROLE_STYLES = {
+  admin: {
+    headerGradient: "from-red-500 to-pink-500",
+    accentColor: "red",
+    badgeColor: "bg-red-100 text-red-700",
+    navHighlight: "bg-red-500",
+  },
+  manager: {
+    headerGradient: "from-blue-500 to-indigo-500",
+    accentColor: "blue",
+    badgeColor: "bg-blue-100 text-blue-700",
+    navHighlight: "bg-blue-500",
+  },
+  employee: {
+    headerGradient: "from-green-500 to-teal-500",
+    accentColor: "green",
+    badgeColor: "bg-green-100 text-green-700",
+    navHighlight: "bg-green-500",
+  },
+  client: {
+    headerGradient: "from-purple-500 to-pink-500",
+    accentColor: "purple",
+    badgeColor: "bg-purple-100 text-purple-700",
+    navHighlight: "bg-purple-500",
+  },
 };
 
-function canSeeTab(permsOrPredicate, role, tabKey) {
-  if (tabKey === "access-control") return role === "admin";
-  // Support either a predicate (hasPerm) or a permissions map
-  if (typeof permsOrPredicate === "function") {
-    return permsOrPredicate(`${tabKey}-view`);
+// Enhanced permission checking with role-based access levels
+function canSeeTab(hasPerm, role, tabKey) {
+  const tab = TABS[tabKey];
+  if (!tab) return false;
+
+  // Admin-only tabs
+  if (tab.adminOnly && role !== "admin") return false;
+
+  // Check if user has any of the required permissions
+  if (tab.permissions && tab.permissions.length > 0) {
+    return tab.permissions.some((permission) => hasPerm(permission));
   }
-  const required = TAB_PERMISSIONS[tabKey] || [];
-  return required.some((key) => permsOrPredicate && permsOrPredicate[key] === true);
+
+  // Fallback to role-based navigation
+  return (ROLE_NAV_ITEMS[role] || []).includes(tabKey);
+}
+
+// Get access level indicator for a tab
+function getTabAccessLevel(hasPerm, tabKey) {
+  const tab = TABS[tabKey];
+  if (!tab || !tab.permissions) return null;
+
+  if (hasPerm(`${tabKey}-view-all`)) return "all";
+  if (hasPerm(`${tabKey}-view-team`)) return "team";
+  if (hasPerm(`${tabKey}-view-self`)) return "self";
+  return null;
+}
+
+// Filter notifications based on user permissions and role
+function filterNotificationsByPermissions(notifications, hasPerm, role) {
+  if (!notifications || notifications.length === 0) return [];
+
+  return notifications.filter((notification) => {
+    // Admin sees all notifications
+    if (role === "admin") return true;
+
+    // Check if user has permission to view this type of notification
+    const notificationType = notification.type || "general";
+
+    // Role-based filtering
+    switch (role) {
+      case "manager":
+        // Managers see team and self notifications
+        return (
+          notification.scope === "team" ||
+          notification.scope === "self" ||
+          notification.targetRole === "manager" ||
+          notification.targetRole === "all"
+        );
+
+      case "employee":
+        // Employees see only self notifications
+        return (
+          notification.scope === "self" ||
+          notification.targetRole === "employee" ||
+          notification.targetRole === "all"
+        );
+
+      case "client":
+        // Clients see only project-related notifications
+        return (
+          notification.scope === "self" ||
+          notification.type === "project" ||
+          notification.targetRole === "client" ||
+          notification.targetRole === "all"
+        );
+
+      default:
+        return notification.scope === "self";
+    }
+  });
 }
 
 export default function TopNavbar({ onTabChange }) {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
+  const [showRoleSwitching, setShowRoleSwitching] = useState(false);
+  const [showQuickActions, setShowQuickActions] = useState(false);
+  const [showNotificationFilter, setShowNotificationFilter] = useState(false);
   const dropdownRef = useRef(null);
+  const quickActionsRef = useRef(null);
+  const notificationRef = useRef(null);
+  // Separate ref for the user menu to avoid premature closing on mousedown
+  const userMenuRef = useRef(null);
+
   const { user, logout } = useAuth();
   const dispatch = useDispatch();
-  const { items: notifications } = useSelector((s) => s.notifications);
-  const unreadCount = notifications.filter((n) => !n.read).length;
+  const { items: allNotifications } = useSelector((s) => s.notifications);
   const [now, setNow] = useState(new Date());
-  // Profile modal removed; now routed to Profile page
+
+  // Enhanced permission integration
+  const { hasPerm, getAccessLevel, isAdmin, isManager, isEmployee, isClient } =
+    usePermissions();
+  const userRole = user?.role || "client";
+  const roleStyle = ROLE_STYLES[userRole] || ROLE_STYLES.client;
+
+  // If user is a client, render the client navigation instead
+  if (userRole === "client") {
+    return <ClientNav onTabChange={onTabChange} activeTab={activeTab} />;
+  }
+
+  // Filter notifications based on permissions
+  const notifications = filterNotificationsByPermissions(
+    allNotifications,
+    hasPerm,
+    userRole
+  );
+  const unreadCount = notifications.filter((n) => !n.read).length;
 
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+      // Close user dropdown only when clicking outside the user menu
+      if (userMenuRef.current && !userMenuRef.current.contains(event.target)) {
         setIsUserDropdownOpen(false);
+      }
+      if (
+        quickActionsRef.current &&
+        !quickActionsRef.current.contains(event.target)
+      ) {
+        setShowQuickActions(false);
+      }
+      if (
+        notificationRef.current &&
+        !notificationRef.current.contains(event.target)
+      ) {
+        setShowNotificationFilter(false);
       }
     };
 
@@ -169,134 +406,414 @@ export default function TopNavbar({ onTabChange }) {
   const displayName = rawName.replace(/^System\s+/i, "").trim();
   const avatarLetter = (displayName || "U").slice(0, 1).toUpperCase();
 
-  // Build visible tabs by permission via centralized hook
-  const userRole = user?.role || "client";
-  const { hasPerm, loading: permsLoading } = usePermissions();
+  // Build visible tabs with enhanced permission checking
+  const { loading: permsLoading } = usePermissions();
 
   const visibleTabKeys = permsLoading
-    ? (ROLE_NAV_ITEMS[userRole] || ROLE_NAV_ITEMS.admin)
-    : Object.keys(TABS).filter((k) => canSeeTab(hasPerm, userRole, k));
+    ? ROLE_NAV_ITEMS[userRole] || []
+    : Object.keys(TABS)
+        .filter((k) => canSeeTab(hasPerm, userRole, k))
+        .sort((a, b) => (TABS[a].priority || 999) - (TABS[b].priority || 999));
 
-  const canSeeNotifications = permsLoading
-    ? ((ROLE_NAV_ITEMS[userRole] || []).includes("notifications"))
-    : canSeeTab(hasPerm, userRole, "notifications");
+  const canSeeNotifications = canSeeTab(hasPerm, userRole, "notifications");
 
-  // Change password is on the Profile page
+  // Get quick actions based on role and permissions
+  const getQuickActions = () => {
+    const actions = [];
+
+    if (hasPerm("clients-add")) {
+      actions.push({
+        key: "add-client",
+        label: "Add Client",
+        icon: <FaPlus />,
+        action: () => handleTabClick("clients"),
+      });
+    }
+    if (hasPerm("tasks-add")) {
+      actions.push({
+        key: "add-task",
+        label: "Add Task",
+        icon: <FaPlus />,
+        action: () => handleTabClick("tasks"),
+      });
+    }
+    if (hasPerm("leads-add")) {
+      actions.push({
+        key: "add-lead",
+        label: "Add Lead",
+        icon: <FaPlus />,
+        action: () => handleTabClick("leads"),
+      });
+    }
+    if (hasPerm("team-add") && (isAdmin() || isManager())) {
+      actions.push({
+        key: "add-member",
+        label: "Add Team Member",
+        icon: <FaUsers />,
+        action: () => handleTabClick("team"),
+      });
+    }
+    if (isAdmin()) {
+      actions.push({
+        key: "role-management",
+        label: "Manage Roles",
+        icon: <FaShieldAlt />,
+        action: () => handleTabClick("role-management"),
+      });
+    }
+
+    return actions;
+  };
+
+  // Handle role switching
+  const { updateUser } = useAuth();
+  const handleRoleSwitch = (newRole) => {
+    if (!newRole || newRole === userRole) {
+      return;
+    }
+    // Optimistically update user role in auth context; usePermissions will refetch based on userRole change
+    updateUser((prev) => ({ ...prev, role: newRole }));
+    // Optionally, you could call an API here to persist the temporary role switch
+    // api.post('/auth/switch-role', { role: newRole }).catch(() => updateUser(prev => prev));
+    // Close the modal
+    setShowRoleSwitching(false);
+  };
+
   return (
     <>
       <div className="bg-white shadow-sm border-b">
-        {/* Top Row: Logo + Title and User Avatar */}
+        {/* Top Row: Logo + Title and User Controls */}
         <div className="flex justify-between items-center py-4 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Logo + Title */}
+          {/* Logo + Title with Role-based styling */}
           <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center text-white text-xl font-bold">
+            <div
+              className={`w-10 h-10 rounded-xl bg-gradient-to-r ${roleStyle.headerGradient} flex items-center justify-center text-white text-xl font-bold`}
+            >
               <FaBuilding />
             </div>
             <div>
               <h1 className="text-lg font-semibold text-gray-900">
                 Agency Pro
               </h1>
-              <p className="text-xs text-gray-500">
-                {roleLabel} • {formattedTime}
-              </p>
+              <div className="flex items-center space-x-2">
+                <p className="text-xs text-gray-500">
+                  {roleLabel} • {formattedTime}
+                </p>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-xs font-medium ${roleStyle.badgeColor}`}
+                >
+                  {getAccessLevel("dashboard") || "Limited"}
+                </span>
+              </div>
             </div>
           </div>
 
-          {/* User Avatar */}
-          {canSeeNotifications && (
-            <button
-              onClick={() => handleTabClick("notifications")}
-              className="relative p-2 rounded-md hover:bg-gray-100 mr-4"
-            >
-              <FaBell className="text-xl text-gray-600" />
-              {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs w-4 h-4 rounded-full flex items-center justify-center">
-                  {unreadCount}
-                </span>
-              )}
-            </button>
-          )}
-          <div className="relative" ref={dropdownRef}>
-            <button
-              onClick={() => setIsUserDropdownOpen(!isUserDropdownOpen)}
-              className={`flex items-center space-x-2 px-3 py-2 rounded-md border transition-colors ${
-                isUserDropdownOpen
-                  ? "border-blue-500 bg-blue-50"
-                  : "border-transparent hover:bg-gray-50"
-              }`}
-            >
-              <div className="w-8 h-8 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center text-white font-bold">
-                {avatarLetter}
-              </div>
-              <span className="text-sm font-medium text-gray-700">
-                {displayName}
-              </span>
-              <span className="text-gray-400">▼</span>
-            </button>
+          {/* Enhanced Control Bar */}
+          <div className="flex items-center space-x-3">
+            {/* Quick Actions Menu */}
+            {(isAdmin() || isManager()) && (
+              <div className="relative" ref={quickActionsRef}>
+                <button
+                  onClick={() => setShowQuickActions(!showQuickActions)}
+                  className="p-2 rounded-md hover:bg-gray-100 transition-colors"
+                  title="Quick Actions"
+                >
+                  <FaPlus className="text-lg text-gray-600" />
+                </button>
 
-            {/* Dropdown Menu */}
-            {isUserDropdownOpen && (
-              <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
-                <div className="py-1">
-                  <button
-                    onClick={() => {
-                      setIsUserDropdownOpen(false);
-                      handleTabClick("profile");
-                    }}
-                    className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center space-x-2"
-                  >
-                    <span className="text-gray-600">👤⚙️</span>
-                    <span>Profile Settings</span>
-                  </button>
-
-                  <div className="border-t border-gray-200 my-1"></div>
-                  <button
-                    onClick={logout}
-                    className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-gray-50 flex items-center space-x-2"
-                  >
-                    <span>↪️</span>
-                    <span>Logout</span>
-                  </button>
-                </div>
+                {showQuickActions && (
+                  <div className="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
+                    <div className="py-2">
+                      <div className="px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                        Quick Actions
+                      </div>
+                      {getQuickActions().map((action) => (
+                        <button
+                          key={action.key}
+                          onClick={() => {
+                            action.action();
+                            setShowQuickActions(false);
+                          }}
+                          className="w-full px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center space-x-2"
+                        >
+                          <span className="text-gray-500">{action.icon}</span>
+                          <span>{action.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
+
+            {/* Enhanced Notifications with filtering */}
+            {canSeeNotifications && (
+              <div className="relative" ref={notificationRef}>
+                <button
+                  onClick={() =>
+                    setShowNotificationFilter(!showNotificationFilter)
+                  }
+                  className="relative p-2 rounded-md hover:bg-gray-100 transition-colors"
+                  title="Notifications"
+                >
+                  <FaBell className="text-lg text-gray-600" />
+                  {unreadCount > 0 && (
+                    <span
+                      className={`absolute -top-1 -right-1 ${roleStyle.navHighlight} text-white text-xs w-5 h-5 rounded-full flex items-center justify-center font-bold`}
+                    >
+                      {unreadCount > 99 ? "99+" : unreadCount}
+                    </span>
+                  )}
+                </button>
+
+                {showNotificationFilter && (
+                  <div className="absolute right-0 mt-2 w-80 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
+                    <div className="p-4 border-b border-gray-200">
+                      <div className="flex items-center justify-between">
+                        <h3 className="font-semibold text-gray-900">
+                          Notifications
+                        </h3>
+                        <button
+                          onClick={() => handleTabClick("notifications")}
+                          className="text-sm text-indigo-600 hover:text-indigo-700"
+                        >
+                          View All
+                        </button>
+                      </div>
+                      <p className="text-xs text-gray-500 mt-1">
+                        {notifications.length} total • {unreadCount} unread
+                      </p>
+                    </div>
+
+                    <div className="max-h-64 overflow-y-auto">
+                      {notifications.slice(0, 5).map((notification, index) => (
+                        <div
+                          key={notification.id || index}
+                          className={`p-3 border-b border-gray-100 hover:bg-gray-50 ${
+                            !notification.read ? "bg-blue-50" : ""
+                          }`}
+                        >
+                          <div className="flex items-start space-x-2">
+                            <div
+                              className={`w-2 h-2 rounded-full mt-2 ${
+                                !notification.read
+                                  ? roleStyle.navHighlight
+                                  : "bg-gray-300"
+                              }`}
+                            ></div>
+                            <div className="flex-1">
+                              <p className="text-sm font-medium text-gray-900">
+                                {notification.title || "Notification"}
+                              </p>
+                              <p className="text-xs text-gray-600 mt-1">
+                                {notification.message || "No message"}
+                              </p>
+                              <p className="text-xs text-gray-500 mt-1">
+                                {notification.createdAt
+                                  ? new Date(
+                                      notification.createdAt
+                                    ).toLocaleDateString()
+                                  : "Recent"}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+
+                      {notifications.length === 0 && (
+                        <div className="p-4 text-center text-gray-500">
+                          <FaBell className="mx-auto text-2xl mb-2 opacity-50" />
+                          <p className="text-sm">No notifications</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Enhanced Role Selector */}
+            <div className="relative" ref={dropdownRef}>
+              <RoleSelector
+                showInHeader={true}
+                allowSwitching={isAdmin()}
+                onRoleSwitch={() => setShowRoleSwitching(true)}
+              />
+            </div>
+
+            {/* User Menu */}
+            <div className="relative" ref={userMenuRef}>
+              <button
+                onClick={() => setIsUserDropdownOpen(!isUserDropdownOpen)}
+                className="p-2 rounded-md hover:bg-gray-100 transition-colors"
+                title="User Menu"
+              >
+                <div
+                  className={`w-8 h-8 rounded-full bg-gradient-to-r ${roleStyle.headerGradient} flex items-center justify-center text-white font-bold`}
+                >
+                  {avatarLetter}
+                </div>
+              </button>
+
+              {isUserDropdownOpen && (
+                <div
+                  className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200"
+                  style={{ zIndex: 9999 }}
+                >
+                  <div className="py-1">
+                    <button
+                      onClick={() => {
+                        // Navigate to Profile page via TopNavbar and parent Dashboard
+                        setIsUserDropdownOpen(false);
+                        setActiveTab("profile");
+                        if (onTabChange) {
+                          onTabChange("profile");
+                        } else {
+                          console.warn("onTabChange function not available");
+                        }
+                      }}
+                      className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center space-x-2 transition-colors"
+                    >
+                      <FaCog className="text-gray-500" />
+                      <span>Profile Settings</span>
+                    </button>
+
+                    <div className="border-t border-gray-200 my-1"></div>
+                    <button
+                      onClick={() => {
+                        // Log out and return to Login screen
+                        setIsUserDropdownOpen(false);
+                        try {
+                          logout();
+                        } catch (error) {
+                          console.error("Error during logout:", error);
+                        }
+                      }}
+                      className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-gray-50 flex items-center space-x-2"
+                    >
+                      <span>↪️</span>
+                      <span>Logout</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
-        {/* Bottom Row: Navigation Tabs */}
+        {/* Enhanced Navigation Tabs with Role-based Styling */}
         <div className="py-3 border-t border-gray-100">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-wrap gap-x-6 gap-y-3 text-sm font-medium">
-              {visibleTabKeys.map((key) => (
-                <NavTab
-                  key={key}
-                  active={activeTab === key}
-                  icon={TABS[key].icon}
-                  label={TABS[key].label}
-                  onClick={() => handleTabClick(key)}
-                />
-              ))}
+            <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm font-medium">
+              {visibleTabKeys.map((key) => {
+                const tab = TABS[key];
+                const accessLevel = getTabAccessLevel(hasPerm, key);
+                const isActive = activeTab === key;
+
+                return (
+                  <NavTab
+                    key={key}
+                    active={isActive}
+                    icon={tab.icon}
+                    label={tab.label}
+                    accessLevel={accessLevel}
+                    category={tab.category}
+                    roleStyle={roleStyle}
+                    onClick={() => handleTabClick(key)}
+                  />
+                );
+              })}
             </div>
           </div>
         </div>
       </div>
+
+      {/* Role Switching Modal */}
+      <RoleSwitchingModal
+        open={showRoleSwitching}
+        onClose={() => setShowRoleSwitching(false)}
+        onSwitch={handleRoleSwitch}
+      />
+
       {/* Profile/Change Password modals removed in favor of dedicated Profile page */}
     </>
   );
 }
 
-function NavTab({ icon, label, active = false, onClick }) {
+function NavTab({
+  icon,
+  label,
+  active = false,
+  accessLevel,
+  category,
+  roleStyle,
+  onClick,
+}) {
+  const getAccessLevelIndicator = () => {
+    if (!accessLevel) return null;
+
+    const indicators = {
+      all: { color: "bg-green-500", text: "All" },
+      team: { color: "bg-blue-500", text: "Team" },
+      self: { color: "bg-yellow-500", text: "Self" },
+    };
+
+    const indicator = indicators[accessLevel];
+    if (!indicator) return null;
+
+    return (
+      <span
+        className={`ml-1 px-1.5 py-0.5 rounded-full text-xs font-bold text-white ${indicator.color}`}
+      >
+        {indicator.text.charAt(0)}
+      </span>
+    );
+  };
+
+  const getCategoryStyle = () => {
+    const styles = {
+      core: "border-l-2 border-blue-400",
+      business: "border-l-2 border-green-400",
+      management: "border-l-2 border-purple-400",
+      hr: "border-l-2 border-orange-400",
+      analytics: "border-l-2 border-indigo-400",
+      admin: "border-l-2 border-red-400",
+    };
+    return styles[category] || "";
+  };
+
   return (
     <button
       onClick={onClick}
-      className={`nav-tab px-4 py-2 rounded-lg font-medium transition duration-200 whitespace-nowrap flex items-center space-x-2 ${
+      className={`nav-tab px-3 py-2 rounded-lg font-medium transition-all duration-200 whitespace-nowrap flex items-center space-x-2 relative ${getCategoryStyle()} ${
         active
-          ? "bg-[#5465E5] text-white"
-          : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+          ? `${roleStyle.navHighlight} text-white shadow-md transform scale-105`
+          : "text-gray-600 hover:text-gray-900 hover:bg-gray-100 hover:shadow-sm"
+      }`}
+      title={`${label} - ${
+        accessLevel ? `${accessLevel} access` : "Limited access"
       }`}
     >
-      <span className="text-md">{icon}</span>
-      <span>{label}</span>
+      <span className="text-sm">{icon}</span>
+      <span className="text-sm">{label}</span>
+      {getAccessLevelIndicator()}
+
+      {/* Category indicator dot */}
+      <div
+        className={`absolute -top-1 -right-1 w-2 h-2 rounded-full ${
+          category === "admin"
+            ? "bg-red-400"
+            : category === "management"
+            ? "bg-purple-400"
+            : category === "hr"
+            ? "bg-orange-400"
+            : category === "analytics"
+            ? "bg-indigo-400"
+            : category === "business"
+            ? "bg-green-400"
+            : "bg-blue-400"
+        } ${active ? "opacity-100" : "opacity-0 group-hover:opacity-50"}`}
+      ></div>
     </button>
   );
 }
