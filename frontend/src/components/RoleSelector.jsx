@@ -342,18 +342,28 @@ function RoleTypeBadge({ role }) {
 function PermissionSummaryModal({ open, onClose, role, user }) {
   const { getPermissionSummary, serverPerms } = usePermissions();
   const summary = getPermissionSummary();
+  
+  // Lock body scroll when modal is open
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev || "";
+    };
+  }, [open]);
 
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto">
-      <div className="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
-        <div
-          className="fixed inset-0 transition-opacity bg-gray-500 bg-opacity-75"
-          onClick={onClose}
-        ></div>
+    <div className="fixed inset-0 z-[1000]">
+      <div
+        className="absolute inset-0 bg-black bg-opacity-60"
+        onClick={onClose}
+      ></div>
 
-        <div className="inline-block w-full max-w-2xl p-6 my-8 overflow-hidden text-left align-middle transition-all transform bg-white shadow-xl rounded-2xl">
+      <div className="relative flex items-center justify-center min-h-screen px-4 sm:px-6">
+        <div className="w-full max-w-2xl p-6 my-8 max-h-[80vh] overflow-y-auto text-left transition-all transform bg-white shadow-xl rounded-2xl">
           <div className="flex items-center justify-between mb-6">
             <div>
               <h3 className="text-lg font-semibold text-gray-900">
@@ -509,17 +519,27 @@ export function RoleSwitchingModal({ open, onClose, onSwitch }) {
     onClose();
   };
 
+  // Lock body scroll when modal is open
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev || "";
+    };
+  }, [open]);
+
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto">
-      <div className="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
-        <div
-          className="fixed inset-0 transition-opacity bg-gray-500 bg-opacity-75"
-          onClick={onClose}
-        ></div>
+    <div className="fixed inset-0 z-[1000]">
+      <div
+        className="absolute inset-0 bg-black bg-opacity-60"
+        onClick={onClose}
+      ></div>
 
-        <div className="inline-block w-full max-w-md p-6 my-8 overflow-hidden text-left align-middle transition-all transform bg-white shadow-xl rounded-2xl">
+      <div className="relative flex items-center justify-center min-h-screen px-4 sm:px-6">
+        <div className="w-full max-w-md p-6 my-8 max-h-[80vh] overflow-y-auto text-left transition-all transform bg-white shadow-xl rounded-2xl">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-lg font-semibold text-gray-900">Switch Role</h3>
             <button
@@ -580,9 +600,9 @@ export function RoleSwitchingModal({ open, onClose, onSwitch }) {
             <button
               onClick={handleSwitch}
               disabled={!selectedRole || selectedRole === user?.role}
-              className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 border border-transparent rounded-lg hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-50"
             >
-              Switch Role
+              Switch
             </button>
           </div>
         </div>
