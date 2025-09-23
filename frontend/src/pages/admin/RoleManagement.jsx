@@ -162,13 +162,13 @@ export default function RoleManagement() {
       <div className="p-6">
         <div className="max-w-7xl mx-auto">
           <div className="animate-pulse">
-            <div className="h-8 bg-gray-200 rounded w-1/4 mb-6"></div>
+            <div className="h-8 bg-indigo-100 rounded w-1/4 mb-6"></div>
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
               {[...Array(4)].map((_, i) => (
-                <div key={i} className="h-24 bg-gray-200 rounded-lg"></div>
+                <div key={i} className="h-24 bg-indigo-100 rounded-lg"></div>
               ))}
             </div>
-            <div className="h-96 bg-gray-200 rounded-lg"></div>
+            <div className="h-96 bg-indigo-100 rounded-lg"></div>
           </div>
         </div>
       </div>
@@ -186,7 +186,7 @@ export default function RoleManagement() {
   });
 
   return (
-    <div className="p-6 bg-gray-50 min-h-screen">
+    <div className="p-6 bg-white min-h-screen">
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
@@ -396,7 +396,7 @@ export default function RoleManagement() {
 function StatCard({ title, value, icon: Icon, color, subtitle }) {
   const colorClasses = {
     blue: "bg-blue-50 text-blue-600 border-blue-200",
-    gray: "bg-slate-50 text-slate-600 border-slate-200",
+    gray: "bg-indigo-50 text-indigo-600 border-indigo-200",
     purple: "bg-purple-50 text-purple-600 border-purple-200",
     green: "bg-emerald-50 text-emerald-600 border-emerald-200",
   };
@@ -548,7 +548,7 @@ function CreateRoleModal({ open, onClose, onCreate, validateName, onMessage }) {
     { value: "purple", label: "Purple", class: "bg-purple-600" },
     { value: "orange", label: "Orange", class: "bg-orange-600" },
     { value: "red", label: "Rose", class: "bg-rose-600" },
-    { value: "gray", label: "Slate", class: "bg-slate-600" },
+    { value: "gray", label: "Slate", class: "bg-indigo-600" },
   ];
 
   const handleNameChange = (e) => {
@@ -756,7 +756,7 @@ function EditRoleModal({ open, onClose, role, onUpdate, onMessage }) {
     { value: "purple", label: "Purple", class: "bg-purple-600" },
     { value: "orange", label: "Orange", class: "bg-orange-600" },
     { value: "red", label: "Rose", class: "bg-rose-600" },
-    { value: "gray", label: "Slate", class: "bg-slate-600" },
+    { value: "gray", label: "Slate", class: "bg-indigo-600" },
   ];
 
   useEffect(() => {
@@ -769,6 +769,23 @@ function EditRoleModal({ open, onClose, role, onUpdate, onMessage }) {
       });
     }
   }, [role]);
+
+  // Lock body scroll when modal is open
+  useEffect(() => {
+    if (open) {
+      const prevOverflow = document.body.style.overflow;
+      const prevPaddingRight = document.body.style.paddingRight;
+      const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+      document.body.style.overflow = "hidden";
+      if (scrollbarWidth > 0) {
+        document.body.style.paddingRight = `${scrollbarWidth}px`;
+      }
+      return () => {
+        document.body.style.overflow = prevOverflow;
+        document.body.style.paddingRight = prevPaddingRight;
+      };
+    }
+  }, [open]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -796,44 +813,32 @@ function EditRoleModal({ open, onClose, role, onUpdate, onMessage }) {
   if (!open || !role) return null;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto">
-      <div className="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
-        <div
-          className="fixed inset-0 transition-opacity bg-gray-500 bg-opacity-75"
-          onClick={onClose}
-        ></div>
-
-        <div className="inline-block w-full max-w-md p-6 my-8 overflow-hidden text-left align-middle transition-all transform bg-white shadow-xl rounded-2xl">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-gray-900">Edit Role</h3>
-            <button
-              onClick={onClose}
-              className="text-gray-400 hover:text-gray-600 transition-colors"
-            >
+    <div className="fixed inset-0 z-50 overflow-hidden overscroll-contain bg-black bg-opacity-50" onClick={onClose}>
+      <div className="flex items-center justify-center min-h-screen px-4 py-8">
+        <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
+          {/* Header */}
+          <div className="flex items-center justify-between p-6 border-b border-slate-200 bg-white">
+            <h3 className="text-lg font-semibold text-slate-900">Edit Role</h3>
+            <button onClick={onClose} className="text-slate-400 hover:text-slate-600 transition-colors">
               <FaTimes />
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Content */}
+          <form onSubmit={handleSubmit} className="p-6 space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Role Name
-              </label>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Role Name</label>
               <input
                 type="text"
                 value={role.name}
                 disabled
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-500"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-indigo-50 text-slate-500"
               />
-              <p className="mt-1 text-xs text-gray-500">
-                Role name cannot be changed after creation
-              </p>
+              <p className="mt-1 text-xs text-slate-500">Role name cannot be changed after creation</p>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Display Name *
-              </label>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Display Name *</label>
               <input
                 type="text"
                 value={formData.displayName}
@@ -843,16 +848,14 @@ function EditRoleModal({ open, onClose, role, onUpdate, onMessage }) {
                     displayName: e.target.value,
                   }))
                 }
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                 placeholder="Project Manager"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Description
-              </label>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Description</label>
               <textarea
                 value={formData.description}
                 onChange={(e) =>
@@ -861,33 +864,27 @@ function EditRoleModal({ open, onClose, role, onUpdate, onMessage }) {
                     description: e.target.value,
                   }))
                 }
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                 rows="3"
                 placeholder="Brief description of this role's purpose..."
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Color Theme
-              </label>
+              <label className="block text-sm font-medium text-slate-700 mb-2">Color Theme</label>
               <div className="grid grid-cols-3 gap-2">
                 {colors.map((color) => (
                   <button
                     key={color.value}
                     type="button"
-                    onClick={() =>
-                      setFormData((prev) => ({ ...prev, color: color.value }))
-                    }
+                    onClick={() => setFormData((prev) => ({ ...prev, color: color.value }))}
                     className={`flex items-center space-x-2 p-2 rounded-lg border transition-colors ${
                       formData.color === color.value
                         ? "border-indigo-500 bg-indigo-50"
-                        : "border-gray-200 hover:bg-gray-50"
+                        : "border-slate-200 hover:bg-indigo-50"
                     }`}
                   >
-                    <div
-                      className={`w-4 h-4 rounded-full ${color.class}`}
-                    ></div>
+                    <div className={`w-4 h-4 rounded-full ${color.class}`}></div>
                     <span className="text-sm">{color.label}</span>
                   </button>
                 ))}
@@ -906,15 +903,11 @@ function EditRoleModal({ open, onClose, role, onUpdate, onMessage }) {
                         isActive: e.target.checked,
                       }))
                     }
-                    className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                    className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                   />
-                  <span className="text-sm font-medium text-gray-700">
-                    Active Role
-                  </span>
+                  <span className="text-sm font-medium text-slate-700">Active Role</span>
                 </label>
-                <p className="mt-1 text-xs text-gray-500">
-                  Inactive roles cannot be assigned to new users
-                </p>
+                <p className="mt-1 text-xs text-slate-500">Inactive roles cannot be assigned to new users</p>
               </div>
             )}
 
@@ -922,7 +915,7 @@ function EditRoleModal({ open, onClose, role, onUpdate, onMessage }) {
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+                className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-indigo-50 transition-colors"
               >
                 Cancel
               </button>
@@ -945,6 +938,23 @@ function EditRoleModal({ open, onClose, role, onUpdate, onMessage }) {
 function DeleteRoleModal({ open, onClose, role, onDelete, onMessage }) {
   const [loading, setLoading] = useState(false);
   const [confirmText, setConfirmText] = useState("");
+
+  // Lock body scroll when modal is open
+  useEffect(() => {
+    if (open) {
+      const prevOverflow = document.body.style.overflow;
+      const prevPaddingRight = document.body.style.paddingRight;
+      const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+      document.body.style.overflow = "hidden";
+      if (scrollbarWidth > 0) {
+        document.body.style.paddingRight = `${scrollbarWidth}px`;
+      }
+      return () => {
+        document.body.style.overflow = prevOverflow;
+        document.body.style.paddingRight = prevPaddingRight;
+      };
+    }
+  }, [open]);
 
   const handleDelete = async () => {
     if (confirmText !== role?.name) return;
@@ -973,32 +983,24 @@ function DeleteRoleModal({ open, onClose, role, onDelete, onMessage }) {
   if (!open || !role) return null;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto">
-      <div className="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
-        <div
-          className="fixed inset-0 transition-opacity bg-gray-500 bg-opacity-75"
-          onClick={onClose}
-        ></div>
-
-        <div className="inline-block w-full max-w-md p-6 my-8 overflow-hidden text-left align-middle transition-all transform bg-white shadow-xl rounded-2xl">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-gray-900 flex items-center">
+    <div className="fixed inset-0 z-50 overflow-hidden overscroll-contain bg-black bg-opacity-50" onClick={onClose}>
+      <div className="flex items-center justify-center min-h-screen px-4 py-8">
+        <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
+          {/* Header */}
+          <div className="flex items-center justify-between p-6 border-b border-slate-200 bg-white">
+            <h3 className="text-lg font-semibold text-slate-900 flex items-center">
               <FaExclamationTriangle className="text-amber-500 mr-2" />
               Delete Role
             </h3>
-            <button
-              onClick={onClose}
-              className="text-gray-400 hover:text-gray-600 transition-colors"
-            >
+            <button onClick={onClose} className="text-slate-400 hover:text-slate-600 transition-colors">
               <FaTimes />
             </button>
           </div>
 
-          <div className="mb-6">
-            <p className="text-gray-600 mb-4">
-              You are about to delete the role{" "}
-              <strong>"{role.displayName || role.name}"</strong>. This action
-              cannot be undone.
+          {/* Content */}
+          <div className="p-6">
+            <p className="text-slate-600 mb-4">
+              You are about to delete the role <strong>"{role.displayName || role.name}"</strong>. This action cannot be undone.
             </p>
 
             {role.userCount > 0 && (
@@ -1006,36 +1008,35 @@ function DeleteRoleModal({ open, onClose, role, onDelete, onMessage }) {
                 <div className="flex items-center">
                   <FaExclamationTriangle className="text-yellow-500 mr-2" />
                   <span className="text-sm font-medium text-yellow-800">
-                    Warning: {role.userCount} user
-                    {role.userCount !== 1 ? "s" : ""} currently assigned
+                    Warning: {role.userCount} user{role.userCount !== 1 ? "s" : ""} currently assigned
                   </span>
                 </div>
                 <p className="text-sm text-yellow-700 mt-1">
-                  These users will be automatically reassigned to the "employee"
-                  role.
+                  These users will be automatically reassigned to the "employee" role.
                 </p>
               </div>
             )}
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-sm font-medium text-slate-700 mb-2">
                 Type the role name <strong>{role.name}</strong> to confirm:
               </label>
               <input
                 type="text"
                 value={confirmText}
                 onChange={(e) => setConfirmText(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500"
                 placeholder={role.name}
               />
             </div>
           </div>
 
-          <div className="flex justify-end space-x-3">
+          {/* Footer */}
+          <div className="flex justify-end space-x-3 p-6 border-t border-slate-200 bg-white">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+              className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-indigo-50 transition-colors"
             >
               Cancel
             </button>
@@ -1062,14 +1063,31 @@ function PermissionMatrixModal({
   onUpdate,
   onMessage,
 }) {
+  // Prevent background (page) scroll while the modal is open
+  useEffect(() => {
+    if (open) {
+      const prevOverflow = document.body.style.overflow;
+      const prevPaddingRight = document.body.style.paddingRight;
+      const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+      document.body.style.overflow = "hidden";
+      if (scrollbarWidth > 0) {
+        document.body.style.paddingRight = `${scrollbarWidth}px`;
+      }
+      return () => {
+        document.body.style.overflow = prevOverflow;
+        document.body.style.paddingRight = prevPaddingRight;
+      };
+    }
+  }, [open]);
+
   if (!open || !role) return null;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black bg-opacity-50">
+    <div className="fixed inset-0 z-50 overflow-hidden overscroll-contain bg-black bg-opacity-50">
       <div className="flex items-center justify-center min-h-screen px-4 py-8">
         <div className="w-full max-w-6xl bg-white rounded-xl shadow-2xl max-h-[90vh] overflow-hidden">
           {/* Header */}
-          <div className="flex items-center justify-between p-6 border-b border-slate-200 bg-slate-50">
+          <div className="flex items-center justify-between p-6 border-b border-slate-200 bg-white">
             <div>
               <h3 className="text-xl font-semibold text-slate-900">
                 Permission Matrix - {role.displayName || role.name}
@@ -1082,7 +1100,7 @@ function PermissionMatrixModal({
             </div>
             <button
               onClick={onClose}
-              className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+              className="p-2 text-slate-400 hover:text-slate-600 hover:bg-indigo-100 rounded-lg transition-colors"
             >
               <FaTimes className="text-xl" />
             </button>
@@ -1099,10 +1117,10 @@ function PermissionMatrixModal({
           </div>
 
           {/* Footer */}
-          <div className="flex justify-end p-6 border-t border-slate-200 bg-slate-50">
+          <div className="flex justify-end p-6 border-t border-slate-200 bg-white">
             <button
               onClick={onClose}
-              className="px-6 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors"
+              className="px-6 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-indigo-50 transition-colors"
             >
               Close
             </button>
