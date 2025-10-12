@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import api from "../../api/client";
 import {
   FaTasks,
   FaPlus,
@@ -37,26 +38,17 @@ export default function ClientTasks() {
   const fetchTasks = async () => {
     try {
       setLoading(true);
-      const queryParams = new URLSearchParams();
-
-      Object.entries(filters).forEach(([key, value]) => {
-        if (value) queryParams.append(key, value);
-      });
-
-      const response = await fetch(`/api/client/tasks?${queryParams}`, {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to fetch tasks");
-      }
-
-      const data = await response.json();
-      setTasks(data);
+      const params = Object.fromEntries(
+        Object.entries(filters).filter(([, v]) => Boolean(v))
+      );
+      const res = await api.get("/client/tasks", { params });
+      const data = res?.data;
+      setTasks(Array.isArray(data) ? data : []);
+      setError(null);
     } catch (err) {
-      setError(err.message);
+      const message =
+        err?.response?.data?.message || err?.message || "Failed to fetch tasks";
+      setError(message);
     } finally {
       setLoading(false);
     }
@@ -64,16 +56,9 @@ export default function ClientTasks() {
 
   const fetchProjects = async () => {
     try {
-      const response = await fetch("/api/client/projects", {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        setProjects(data.projects || []);
-      }
+      const res = await api.get("/client/projects");
+      const data = res?.data;
+      setProjects(data?.projects || []);
     } catch (err) {
       console.error("Failed to fetch projects:", err);
     }
@@ -432,24 +417,14 @@ function TaskRequestModal({ projects, onClose, onSubmit }) {
     setError(null);
 
     try {
-      const response = await fetch("/api/client/tasks", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-        body: JSON.stringify(formData),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || "Failed to submit task request");
-      }
+      await api.post("/client/tasks", formData);
 
       onSubmit();
       onClose();
     } catch (err) {
-      setError(err.message);
+      const message =
+        err?.response?.data?.message || err?.message || "Failed to submit task request";
+      setError(message);
     } finally {
       setSubmitting(false);
     }

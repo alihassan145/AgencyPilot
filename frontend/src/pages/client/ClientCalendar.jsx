@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import api from "../../api/client";
 import {
   FaCalendarAlt,
   FaChevronLeft,
@@ -40,29 +41,20 @@ export default function ClientCalendar() {
         0
       );
 
-      const queryParams = new URLSearchParams({
+      const params = {
         start: startOfMonth.toISOString(),
         end: endOfMonth.toISOString(),
-      });
+      };
+      if (selectedProject) params.projectId = selectedProject;
 
-      if (selectedProject) {
-        queryParams.append("projectId", selectedProject);
-      }
-
-      const response = await fetch(`/api/client/calendar?${queryParams}`, {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to fetch calendar events");
-      }
-
-      const data = await response.json();
-      setEvents(data);
+      const res = await api.get("/client/calendar", { params });
+      const data = res?.data;
+      setEvents(Array.isArray(data) ? data : []);
+      setError(null);
     } catch (err) {
-      setError(err.message);
+      const message =
+        err?.response?.data?.message || err?.message || "Failed to fetch calendar events";
+      setError(message);
     } finally {
       setLoading(false);
     }
@@ -70,16 +62,9 @@ export default function ClientCalendar() {
 
   const fetchProjects = async () => {
     try {
-      const response = await fetch("/api/client/projects", {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        setProjects(data.projects || []);
-      }
+      const res = await api.get("/client/projects");
+      const data = res?.data;
+      setProjects(data?.projects || []);
     } catch (err) {
       console.error("Failed to fetch projects:", err);
     }

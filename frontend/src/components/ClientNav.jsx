@@ -15,6 +15,7 @@ import {
 import { useState, useEffect, useRef } from "react";
 import { useAuth } from "../context/AuthContext";
 import { usePermissions } from "../hooks/usePermissions";
+import api from "../api/client";
 
 // Client-specific navigation configuration
 const CLIENT_TABS = {
@@ -123,15 +124,10 @@ export default function ClientNav({ onTabChange, activeTab = "dashboard" }) {
 
   const fetchClientNotifications = async () => {
     try {
-      const response = await fetch("/api/client/notifications?limit=10", {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-      });
-      if (response.ok) {
-        const data = await response.json();
-        setNotifications(data.notifications || []);
-      }
+      const res = await api.get("/client/notifications", { params: { limit: 10 } });
+      const data = res?.data;
+      if (!data || typeof data !== "object") return;
+      setNotifications(data.notifications || []);
     } catch (error) {
       console.error("Failed to fetch notifications:", error);
     }
@@ -139,15 +135,10 @@ export default function ClientNav({ onTabChange, activeTab = "dashboard" }) {
 
   const fetchProjectStats = async () => {
     try {
-      const response = await fetch("/api/client/dashboard", {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-      });
-      if (response.ok) {
-        const data = await response.json();
-        setProjectStats(data.statistics);
-      }
+      const res = await api.get("/client/dashboard");
+      const data = res?.data;
+      if (!data || typeof data !== "object") return;
+      setProjectStats(data.statistics);
     } catch (error) {
       console.error("Failed to fetch project stats:", error);
     }

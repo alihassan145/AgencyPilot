@@ -13,6 +13,7 @@ import {
   FaSpinner,
 } from "react-icons/fa";
 import { useAuth } from "../../context/AuthContext";
+import api from "../../api/client";
 
 export default function ClientDashboard() {
   const [dashboardData, setDashboardData] = useState(null);
@@ -27,20 +28,22 @@ export default function ClientDashboard() {
   const fetchDashboardData = async () => {
     try {
       setLoading(true);
-      const response = await fetch("/api/client/dashboard", {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to fetch dashboard data");
+      const res = await api.get("/client/dashboard");
+      const data = res?.data;
+      // Guard against non-JSON (e.g., HTML error pages)
+      if (!data || typeof data !== "object") {
+        throw new Error(
+          "Unexpected response format from server. Please try again."
+        );
       }
-
-      const data = await response.json();
       setDashboardData(data);
+      setError(null);
     } catch (err) {
-      setError(err.message);
+      const message =
+        err?.response?.data?.message ||
+        err?.message ||
+        "Failed to load dashboard";
+      setError(message);
     } finally {
       setLoading(false);
     }
@@ -48,10 +51,12 @@ export default function ClientDashboard() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <FaSpinner className="animate-spin text-4xl text-purple-500 mx-auto mb-4" />
-          <p className="text-gray-600">Loading your dashboard...</p>
+      <div className="max-w-7xl mx-auto p-8 lg:px-8">
+        <div className="flex items-center justify-center py-16">
+          <div className="text-center">
+            <FaSpinner className="animate-spin text-4xl text-purple-500 mx-auto mb-4" />
+            <p className="text-gray-600">Loading your dashboard...</p>
+          </div>
         </div>
       </div>
     );
@@ -59,12 +64,10 @@ export default function ClientDashboard() {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
+      <div className="max-w-7xl mx-auto p-8 lg:px-8">
+        <div className="bg-white border border-gray-200 rounded-xl shadow p-8 text-center">
           <FaExclamationTriangle className="text-4xl text-red-500 mx-auto mb-4" />
-          <p className="text-gray-600 mb-4">
-            Failed to load dashboard: {error}
-          </p>
+          <p className="text-gray-600 mb-4">Failed to load dashboard: {error}</p>
           <button
             onClick={fetchDashboardData}
             className="px-4 py-2 bg-purple-500 text-white rounded-lg hover:bg-purple-600"

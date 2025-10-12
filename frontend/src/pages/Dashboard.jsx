@@ -390,8 +390,8 @@ export default function Dashboard({ userRole = "admin" }) {
         }
 
       case "client":
-        // Client users get the dedicated client portal
-        return <ClientPortal />;
+        // Client users get the dedicated client portal controlled by top navigation
+        return <ClientPortal activeTab={currentPage} />;
 
       default:
         return (

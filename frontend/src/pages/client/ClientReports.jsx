@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import api from "../../api/client";
 import {
   FaClipboardList,
   FaChartLine,
@@ -33,26 +34,16 @@ export default function ClientReports() {
   const fetchReports = async () => {
     try {
       setLoading(true);
-      const queryParams = new URLSearchParams();
-
-      Object.entries(filters).forEach(([key, value]) => {
-        if (value) queryParams.append(key, value);
-      });
-
-      const response = await fetch(`/api/client/reports?${queryParams}`, {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to fetch reports");
-      }
-
-      const data = await response.json();
-      setReportData(data);
+      const params = Object.fromEntries(
+        Object.entries(filters).filter(([, v]) => Boolean(v))
+      );
+      const res = await api.get("/client/reports", { params });
+      setReportData(res?.data || null);
+      setError(null);
     } catch (err) {
-      setError(err.message);
+      const message =
+        err?.response?.data?.message || err?.message || "Failed to fetch reports";
+      setError(message);
     } finally {
       setLoading(false);
     }
@@ -60,16 +51,9 @@ export default function ClientReports() {
 
   const fetchProjects = async () => {
     try {
-      const response = await fetch("/api/client/projects", {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        setProjects(data.projects || []);
-      }
+      const res = await api.get("/client/projects");
+      const data = res?.data;
+      setProjects(data?.projects || []);
     } catch (err) {
       console.error("Failed to fetch projects:", err);
     }

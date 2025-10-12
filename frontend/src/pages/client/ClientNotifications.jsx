@@ -14,6 +14,7 @@ import {
   FaEyeSlash,
   FaTimes,
 } from "react-icons/fa";
+import api from "../../api/client";
 
 export default function ClientNotifications() {
   const [notifications, setNotifications] = useState([]);
@@ -35,39 +36,30 @@ export default function ClientNotifications() {
     try {
       if (!append) setLoading(true);
       else setLoadingMore(true);
-
-      const queryParams = new URLSearchParams({
-        limit: "20",
-        skip: append ? notifications.length.toString() : "0",
-        unreadOnly: filters.unreadOnly.toString(),
-      });
-
-      if (filters.search) {
-        queryParams.append("search", filters.search);
-      }
-
-      const response = await fetch(`/api/client/notifications?${queryParams}`, {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
+      const res = await api.get("/client/notifications", {
+        params: {
+          limit: 20,
+          skip: append ? notifications.length : 0,
+          unreadOnly: filters.unreadOnly,
+          ...(filters.search ? { search: filters.search } : {}),
         },
       });
-
-      if (!response.ok) {
-        throw new Error("Failed to fetch notifications");
-      }
-
-      const data = await response.json();
+      const data = res?.data || {};
 
       if (append) {
-        setNotifications((prev) => [...prev, ...data.notifications]);
+        setNotifications((prev) => [...prev, ...(data.notifications || [])]);
       } else {
-        setNotifications(data.notifications);
+        setNotifications(data.notifications || []);
       }
 
-      setUnreadCount(data.unreadCount);
-      setHasMore(data.hasMore);
+      setUnreadCount(data.unreadCount ?? 0);
+      setHasMore(Boolean(data.hasMore));
     } catch (err) {
-      setError(err.message);
+      setError(
+        err?.response?.data?.message ||
+          err?.message ||
+          "Failed to fetch notifications"
+      );
     } finally {
       setLoading(false);
       setLoadingMore(false);
@@ -80,17 +72,8 @@ export default function ClientNotifications() {
 
   const markAsRead = async (notificationId) => {
     try {
-      const response = await fetch(
-        `/api/client/notifications/${notificationId}/read`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        }
-      );
-
-      if (response.ok) {
+      await api.post(`/client/notifications/${notificationId}/read`);
+      {
         setNotifications((prev) =>
           prev.map((notif) =>
             notif.id === notificationId ? { ...notif, isRead: true } : notif
@@ -105,14 +88,8 @@ export default function ClientNotifications() {
 
   const markAllAsRead = async () => {
     try {
-      const response = await fetch("/api/client/notifications/mark-all-read", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-      });
-
-      if (response.ok) {
+      await api.post("/client/notifications/mark-all-read");
+      {
         setNotifications((prev) =>
           prev.map((notif) => ({ ...notif, isRead: true }))
         );
@@ -165,7 +142,7 @@ export default function ClientNotifications() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-7xl mx-auto px-8 lg:px-8 py-8">
         {/* Header */}
         <div className="flex justify-between items-center mb-8">
           <div>
