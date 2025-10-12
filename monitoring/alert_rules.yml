@@ -1,0 +1,224 @@
+# Prometheus alerting rules for Agency Pro RBAC system
+groups:
+  - name: agency-pro-security
+    rules:
+      # High number of authentication failures
+      - alert: HighAuthenticationFailures
+        expr: rate(agency_pro_authentication_failures_total[5m]) > 0.5
+        for: 2m
+        labels:
+          severity: warning
+          component: authentication
+        annotations:
+          summary: "High authentication failure rate detected"
+          description: "Authentication failure rate is {{ $value }} failures/sec for the last 5 minutes"
+
+      # Suspicious authentication patterns
+      - alert: SuspiciousAuthenticationPattern
+        expr: rate(agency_pro_authentication_failures_total[1m]) > 2
+        for: 1m
+        labels:
+          severity: critical
+          component: security
+        annotations:
+          summary: "Suspicious authentication pattern detected"
+          description: "More than 2 authentication failures per second from {{ $labels.ip_address }}"
+
+      # High permission denial rate
+      - alert: HighPermissionDenials
+        expr: rate(agency_pro_permission_denials_total[5m]) > 1
+        for: 3m
+        labels:
+          severity: warning
+          component: authorization
+        annotations:
+          summary: "High permission denial rate"
+          description: "Permission denial rate is {{ $value }} denials/sec for {{ $labels.role }} role"
+
+      # Security violations detected
+      - alert: SecurityViolationDetected
+        expr: rate(agency_pro_security_violations_total[1m]) > 0
+        for: 0m
+        labels:
+          severity: critical
+          component: security
+        annotations:
+          summary: "Security violation detected"
+          description: "Security violation of type {{ $labels.type }} with severity {{ $labels.severity }}"
+
+      # Suspicious activity patterns
+      - alert: SuspiciousActivityDetected
+        expr: rate(agency_pro_suspicious_activity_total[5m]) > 0.1
+        for: 2m
+        labels:
+          severity: warning
+          component: security
+        annotations:
+          summary: "Suspicious activity detected"
+          description: "Suspicious activity of type {{ $labels.type }} from {{ $labels.ip_address }}"
+
+      # Unauthorized role escalation attempts
+      - alert: RoleEscalationAttempt
+        expr: increase(agency_pro_security_violations_total{type="role_escalation"}[5m]) > 0
+        for: 0m
+        labels:
+          severity: critical
+          component: security
+        annotations:
+          summary: "Role escalation attempt detected"
+          description: "Unauthorized role escalation attempt by {{ $labels.user_role }}"
+
+  - name: agency-pro-performance
+    rules:
+      # High response time
+      - alert: HighResponseTime
+        expr: histogram_quantile(0.95, rate(agency_pro_http_request_duration_seconds_bucket[5m])) > 2
+        for: 5m
+        labels:
+          severity: warning
+          component: performance
+        annotations:
+          summary: "High response time detected"
+          description: "95th percentile response time is {{ $value }}s for {{ $labels.user_role }} role"
+
+      # High error rate
+      - alert: HighErrorRate
+        expr: rate(agency_pro_http_requests_total{status_code=~"5.."}[5m]) / rate(agency_pro_http_requests_total[5m]) > 0.05
+        for: 3m
+        labels:
+          severity: critical
+          component: application
+        annotations:
+          summary: "High error rate detected"
+          description: "Error rate is {{ $value | humanizePercentage }} for the last 5 minutes"
+
+      # Database connection issues
+      - alert: DatabaseConnectionIssue
+        expr: agency_pro_database_connection_pool{status="disconnected"} > 0
+        for: 1m
+        labels:
+          severity: critical
+          component: database
+        annotations:
+          summary: "Database connection issue"
+          description: "Database connection pool shows disconnected status"
+
+      # Low cache hit rate
+      - alert: LowCacheHitRate
+        expr: agency_pro_cache_hit_rate < 70
+        for: 10m
+        labels:
+          severity: warning
+          component: performance
+        annotations:
+          summary: "Low cache hit rate"
+          description: "Cache hit rate is {{ $value }}% (threshold: 70%)"
+
+  - name: agency-pro-system
+    rules:
+      # Service down
+      - alert: ServiceDown
+        expr: up{job="agency-pro"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: system
+        annotations:
+          summary: "Agency Pro service is down"
+          description: "Agency Pro service has been down for more than 1 minute"
+
+      # High memory usage
+      - alert: HighMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+          component: system
+        annotations:
+          summary: "High memory usage"
+          description: "Memory usage is {{ $value }}% (threshold: 85%)"
+
+      # High disk usage
+      - alert: HighDiskUsage
+        expr: (1 - (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"})) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+          component: system
+        annotations:
+          summary: "High disk usage"
+          description: "Disk usage is {{ $value }}% (threshold: 85%)"
+
+      # High CPU usage
+      - alert: HighCPUUsage
+        expr: 100 - (avg by(instance) (irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 5m
+        labels:
+          severity: warning
+          component: system
+        annotations:
+          summary: "High CPU usage"
+          description: "CPU usage is {{ $value }}% (threshold: 80%)"
+
+  - name: agency-pro-business
+    rules:
+      # Unusual role operation patterns
+      - alert: UnusualRoleOperations
+        expr: rate(agency_pro_role_operations_total[1h]) > 10
+        for: 5m
+        labels:
+          severity: warning
+          component: business
+        annotations:
+          summary: "Unusual role operation activity"
+          description: "High rate of role operations: {{ $value }} operations/hour"
+
+      # No active users for extended period
+      - alert: NoActiveUsers
+        expr: sum(agency_pro_active_users) == 0
+        for: 30m
+        labels:
+          severity: warning
+          component: business
+        annotations:
+          summary: "No active users detected"
+          description: "No active users have been detected for 30 minutes"
+
+      # Audit log growth rate
+      - alert: HighAuditLogGrowth
+        expr: rate(agency_pro_audit_log_entries_total[1h]) > 1000
+        for: 10m
+        labels:
+          severity: warning
+          component: audit
+        annotations:
+          summary: "High audit log growth rate"
+          description: "Audit log entries are growing at {{ $value }} entries/hour"
+
+  - name: agency-pro-data-integrity
+    rules:
+      # Database operation failures
+      - alert: DatabaseOperationFailures
+        expr: rate(agency_pro_database_operations_total{status="error"}[5m]) > 0.1
+        for: 2m
+        labels:
+          severity: critical
+          component: database
+        annotations:
+          summary: "Database operation failures detected"
+          description: "Database operations failing at {{ $value }} failures/sec"
+
+      # Inconsistent permission checks
+      - alert: InconsistentPermissionChecks
+        expr: |
+          (
+            rate(agency_pro_permission_checks_total{result="denied"}[5m]) /
+            rate(agency_pro_permission_checks_total[5m])
+          ) > 0.5
+        for: 10m
+        labels:
+          severity: warning
+          component: authorization
+        annotations:
+          summary: "High permission denial rate"
+          description: "{{ $value | humanizePercentage }} of permission checks are being denied"

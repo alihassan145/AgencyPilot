@@ -1,6 +1,12 @@
 import { useState } from "react";
 import { useAuth } from "../context/AuthContext";
-import { FaBuilding, FaArrowRight, FaSignInAlt, FaEye, FaEyeSlash } from "react-icons/fa";
+import {
+  FaBuilding,
+  FaArrowRight,
+  FaSignInAlt,
+  FaEye,
+  FaEyeSlash,
+} from "react-icons/fa";
 
 export default function Login({ onSuccess }) {
   const { login, loading } = useAuth();

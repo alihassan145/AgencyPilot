@@ -1,16 +1,87 @@
 // Role-Based Design System
 // Centralized color palette, design tokens, and styling utilities for role-based components
 
+// Global Color Palette - Base colors used throughout the application
+export const GLOBAL_COLORS = {
+  // Primary brand colors
+  primary: {
+    50: "#eff6ff",
+    100: "#dbeafe",
+    200: "#bfdbfe",
+    300: "#93c5fd",
+    400: "#60a5fa",
+    500: "#3b82f6",
+    600: "#2563eb",
+    700: "#1d4ed8",
+    800: "#1e40af",
+    900: "#1e3a8a",
+  },
+
+  // Semantic colors
+  success: {
+    50: "#ecfdf5",
+    100: "#d1fae5",
+    200: "#a7f3d0",
+    300: "#6ee7b7",
+    400: "#34d399",
+    500: "#10b981",
+    600: "#059669",
+    700: "#047857",
+    800: "#065f46",
+    900: "#064e3b",
+  },
+
+  warning: {
+    50: "#fffbeb",
+    100: "#fef3c7",
+    200: "#fde68a",
+    300: "#fcd34d",
+    400: "#fbbf24",
+    500: "#f59e0b",
+    600: "#d97706",
+    700: "#b45309",
+    800: "#92400e",
+    900: "#78350f",
+  },
+
+  error: {
+    50: "#fef2f2",
+    100: "#fee2e2",
+    200: "#fecaca",
+    300: "#fca5a5",
+    400: "#f87171",
+    500: "#ef4444",
+    600: "#dc2626",
+    700: "#b91c1c",
+    800: "#991b1b",
+    900: "#7f1d1d",
+  },
+
+  // Neutral colors
+  gray: {
+    50: "#f9fafb",
+    100: "#f3f4f6",
+    200: "#e5e7eb",
+    300: "#d1d5db",
+    400: "#9ca3af",
+    500: "#6b7280",
+    600: "#4b5563",
+    700: "#374151",
+    800: "#1f2937",
+    900: "#111827",
+  },
+};
+
 // Role Color Palette - Standardized across all components
 export const ROLE_COLORS = {
   admin: {
-    primary: "#dc2626", // red-600
-    light: "#fef2f2", // red-50
-    medium: "#fecaca", // red-200
-    dark: "#991b1b", // red-800
-    text: "#7f1d1d", // red-900
-    border: "#fca5a5", // red-300
-    hover: "#fee2e2", // red-100
+    primary: GLOBAL_COLORS.error[600],
+    light: GLOBAL_COLORS.error[50],
+    medium: GLOBAL_COLORS.error[200],
+    dark: GLOBAL_COLORS.error[800],
+    text: GLOBAL_COLORS.error[900],
+    border: GLOBAL_COLORS.error[300],
+    hover: GLOBAL_COLORS.error[100],
     gradient: "from-red-500 to-red-600",
     tailwind: {
       bg: "bg-red-600",
@@ -26,13 +97,13 @@ export const ROLE_COLORS = {
     },
   },
   manager: {
-    primary: "#ea580c", // orange-600
-    light: "#fff7ed", // orange-50
-    medium: "#fed7aa", // orange-200
-    dark: "#9a3412", // orange-800
-    text: "#7c2d12", // orange-900
-    border: "#fdba74", // orange-300
-    hover: "#ffedd5", // orange-100
+    primary: GLOBAL_COLORS.warning[600],
+    light: GLOBAL_COLORS.warning[50],
+    medium: GLOBAL_COLORS.warning[200],
+    dark: GLOBAL_COLORS.warning[800],
+    text: GLOBAL_COLORS.warning[900],
+    border: GLOBAL_COLORS.warning[300],
+    hover: GLOBAL_COLORS.warning[100],
     gradient: "from-orange-500 to-orange-600",
     tailwind: {
       bg: "bg-orange-600",
@@ -48,13 +119,13 @@ export const ROLE_COLORS = {
     },
   },
   employee: {
-    primary: "#2563eb", // blue-600
-    light: "#eff6ff", // blue-50
-    medium: "#bfdbfe", // blue-200
-    dark: "#1e40af", // blue-800
-    text: "#1e3a8a", // blue-900
-    border: "#93c5fd", // blue-300
-    hover: "#dbeafe", // blue-100
+    primary: GLOBAL_COLORS.primary[600],
+    light: GLOBAL_COLORS.primary[50],
+    medium: GLOBAL_COLORS.primary[200],
+    dark: GLOBAL_COLORS.primary[800],
+    text: GLOBAL_COLORS.primary[900],
+    border: GLOBAL_COLORS.primary[300],
+    hover: GLOBAL_COLORS.primary[100],
     gradient: "from-blue-500 to-blue-600",
     tailwind: {
       bg: "bg-blue-600",
@@ -70,13 +141,13 @@ export const ROLE_COLORS = {
     },
   },
   client: {
-    primary: "#059669", // emerald-600
-    light: "#ecfdf5", // emerald-50
-    medium: "#a7f3d0", // emerald-200
-    dark: "#065f46", // emerald-800
-    text: "#064e3b", // emerald-900
-    border: "#6ee7b7", // emerald-300
-    hover: "#d1fae5", // emerald-100
+    primary: GLOBAL_COLORS.success[600],
+    light: GLOBAL_COLORS.success[50],
+    medium: GLOBAL_COLORS.success[200],
+    dark: GLOBAL_COLORS.success[800],
+    text: GLOBAL_COLORS.success[900],
+    border: GLOBAL_COLORS.success[300],
+    hover: GLOBAL_COLORS.success[100],
     gradient: "from-emerald-500 to-emerald-600",
     tailwind: {
       bg: "bg-emerald-600",
@@ -279,58 +350,114 @@ export const DESIGN_TOKENS = {
   },
 };
 
-// Component Style Presets
+// Component Style Presets - Unified design patterns
 export const COMPONENT_STYLES = {
-  // Button Styles
+  // Button Styles - Consistent across all components
   button: {
-    base: "inline-flex items-center justify-center font-medium rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2",
+    base: "inline-flex items-center justify-center font-medium rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed",
     sizes: {
-      sm: "px-3 py-1.5 text-sm",
-      md: "px-4 py-2 text-sm",
+      xs: "px-2.5 py-1.5 text-xs",
+      sm: "px-3 py-2 text-sm",
+      md: "px-4 py-2.5 text-sm",
       lg: "px-6 py-3 text-base",
+      xl: "px-8 py-4 text-base",
     },
     variants: {
-      primary: "text-white shadow-sm hover:shadow-md",
-      secondary:
-        "text-gray-700 bg-white border border-gray-300 hover:bg-gray-50",
-      ghost: "text-gray-600 hover:text-gray-900 hover:bg-gray-100",
-      danger: "text-white bg-red-600 hover:bg-red-700 focus:ring-red-500",
+      primary: `text-white bg-gradient-to-r ${GLOBAL_COLORS.primary[600]} hover:from-blue-600 hover:to-blue-700 shadow-sm hover:shadow-md focus:ring-blue-500`,
+      secondary: `text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 shadow-sm focus:ring-gray-500`,
+      success: `text-white bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 shadow-sm hover:shadow-md focus:ring-green-500`,
+      warning: `text-white bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 shadow-sm hover:shadow-md focus:ring-orange-500`,
+      danger: `text-white bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 shadow-sm hover:shadow-md focus:ring-red-500`,
+      ghost:
+        "text-gray-600 hover:text-gray-900 hover:bg-gray-100 focus:ring-gray-500",
+      outline:
+        "text-gray-700 border border-gray-300 hover:bg-gray-50 focus:ring-gray-500",
     },
   },
 
-  // Card Styles
+  // Card Styles - Consistent elevation and spacing
   card: {
-    base: "bg-white rounded-lg border border-gray-200 shadow-sm",
-    hover: "hover:shadow-md transition-shadow duration-200",
+    base: "bg-white rounded-lg border shadow-sm transition-shadow duration-200",
+    variants: {
+      default: "border-gray-200",
+      elevated: "border-gray-200 shadow-md hover:shadow-lg",
+      interactive:
+        "border-gray-200 hover:shadow-md hover:border-gray-300 cursor-pointer",
+      success: "border-green-200 bg-green-50",
+      warning: "border-orange-200 bg-orange-50",
+      error: "border-red-200 bg-red-50",
+    },
     padding: {
+      none: "",
       sm: "p-4",
       md: "p-6",
       lg: "p-8",
     },
-  },
-
-  // Badge Styles
-  badge: {
-    base: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium",
-    sizes: {
-      sm: "px-2 py-0.5 text-xs",
-      md: "px-2.5 py-0.5 text-xs",
-      lg: "px-3 py-1 text-sm",
+    radius: {
+      sm: "rounded",
+      md: "rounded-lg",
+      lg: "rounded-xl",
     },
   },
 
-  // Input Styles
-  input: {
-    base: "block w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 transition-colors duration-200",
+  // Badge Styles - Consistent status indicators
+  badge: {
+    base: "inline-flex items-center font-medium rounded-full",
     sizes: {
-      sm: "px-3 py-1.5 text-sm",
-      md: "px-3 py-2 text-sm",
+      xs: "px-2 py-0.5 text-xs",
+      sm: "px-2.5 py-0.5 text-xs",
+      md: "px-3 py-1 text-sm",
+      lg: "px-4 py-1.5 text-sm",
+    },
+    variants: {
+      default: `bg-gray-100 text-gray-800`,
+      primary: `bg-blue-100 text-blue-800`,
+      success: `bg-green-100 text-green-800`,
+      warning: `bg-orange-100 text-orange-800`,
+      error: `bg-red-100 text-red-800`,
+      info: `bg-indigo-100 text-indigo-800`,
+    },
+  },
+
+  // Input Styles - Consistent form elements
+  input: {
+    base: "block w-full rounded-lg border shadow-sm transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-0",
+    sizes: {
+      sm: "px-3 py-2 text-sm",
+      md: "px-3 py-2.5 text-sm",
       lg: "px-4 py-3 text-base",
     },
-    states: {
-      error: "border-red-300 focus:border-red-500 focus:ring-red-500",
-      success: "border-green-300 focus:border-green-500 focus:ring-green-500",
+    variants: {
+      default: `border-gray-300 focus:border-blue-500 focus:ring-blue-500`,
+      error: `border-red-300 focus:border-red-500 focus:ring-red-500`,
+      success: `border-green-300 focus:border-green-500 focus:ring-green-500`,
+      warning: `border-orange-300 focus:border-orange-500 focus:ring-orange-500`,
     },
+  },
+
+  // Loading States - Consistent loading indicators
+  loading: {
+    spinner:
+      "animate-spin rounded-full border-2 border-gray-300 border-t-blue-600",
+    skeleton: "animate-pulse bg-gray-200 rounded",
+    shimmer:
+      "animate-pulse bg-gradient-to-r from-gray-200 via-gray-300 to-gray-200",
+  },
+
+  // Error States - Consistent error messaging
+  error: {
+    container: "rounded-lg border border-red-200 bg-red-50 p-4",
+    icon: "text-red-400",
+    title: "text-red-800 font-medium",
+    message: "text-red-700",
+  },
+
+  // Success States - Consistent success messaging
+  success: {
+    container: "rounded-lg border border-green-200 bg-green-50 p-4",
+    icon: "text-green-400",
+    title: "text-green-800 font-medium",
+    message: "text-green-700",
   },
 };
 

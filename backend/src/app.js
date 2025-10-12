@@ -17,9 +17,21 @@ function createApp() {
   app.use(cookieParser());
   app.use(morgan("dev"));
 
-  app.get("/health", (req, res) => {
-    res.json({ status: "ok", service: "agency-management-backend" });
-  });
+  // Monitoring middleware (if in production)
+  if (process.env.NODE_ENV === "production") {
+    const monitoring = require("./middleware/monitoring");
+    app.use(monitoring.collectHttpMetrics);
+    monitoring.startPeriodicUpdates();
+
+    // Enhanced health and metrics endpoints
+    app.get("/health", monitoring.getHealth);
+    app.get("/metrics", monitoring.getMetrics);
+  } else {
+    // Basic health check for development
+    app.get("/health", (req, res) => {
+      res.json({ status: "ok", service: "agency-management-backend" });
+    });
+  }
 
   app.get("/api/docs.json", (req, res) => res.json(swaggerSpec));
   app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));

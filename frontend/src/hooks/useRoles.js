@@ -293,9 +293,8 @@ export function useRolePermissions(roleName) {
 
       const { data } = await api.get(`/roles/${roleName}/permissions`);
       // Normalize API response: support both { permissions: {...} } and { ... } maps
-      const normalized = data && typeof data === "object"
-        ? (data.permissions || data)
-        : {};
+      const normalized =
+        data && typeof data === "object" ? data.permissions || data : {};
       setPermissions(normalized);
     } catch (err) {
       setError(err.message || "Failed to fetch role permissions");

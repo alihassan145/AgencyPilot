@@ -1,0 +1,166 @@
+# Alertmanager configuration for Agency Pro
+global:
+  smtp_smarthost: "localhost:587"
+  smtp_from: "alerts@agency-pro.com"
+  smtp_auth_username: "alerts@agency-pro.com"
+  smtp_auth_password: "your-smtp-password"
+
+# Inhibit rules - prevent duplicate alerts
+inhibit_rules:
+  - source_match:
+      severity: "critical"
+    target_match:
+      severity: "warning"
+    equal: ["alertname", "instance"]
+
+# Route configuration
+route:
+  group_by: ["alertname", "component"]
+  group_wait: 10s
+  group_interval: 10s
+  repeat_interval: 1h
+  receiver: "default-receiver"
+  routes:
+    # Critical security alerts - immediate notification
+    - match:
+        severity: critical
+        component: security
+      receiver: "security-team"
+      group_wait: 0s
+      repeat_interval: 15m
+
+    # Authentication issues
+    - match:
+        component: authentication
+      receiver: "security-team"
+      group_wait: 30s
+      repeat_interval: 30m
+
+    # System alerts
+    - match:
+        component: system
+      receiver: "ops-team"
+      group_wait: 1m
+      repeat_interval: 1h
+
+    # Performance alerts
+    - match:
+        component: performance
+      receiver: "dev-team"
+      group_wait: 2m
+      repeat_interval: 2h
+
+    # Business logic alerts
+    - match:
+        component: business
+      receiver: "admin-team"
+      group_wait: 5m
+      repeat_interval: 4h
+
+# Receiver configurations
+receivers:
+  - name: "default-receiver"
+    email_configs:
+      - to: "admin@agency-pro.com"
+        subject: "[Agency Pro] {{ .GroupLabels.alertname }}"
+        body: |
+          {{ range .Alerts }}
+          Alert: {{ .Annotations.summary }}
+          Description: {{ .Annotations.description }}
+          Labels: {{ range .Labels.SortedPairs }}{{ .Name }}={{ .Value }} {{ end }}
+          {{ end }}
+
+  - name: "security-team"
+    email_configs:
+      - to: "security@agency-pro.com"
+        subject: "[SECURITY ALERT] {{ .GroupLabels.alertname }}"
+        body: |
+          🚨 SECURITY ALERT 🚨
+
+          {{ range .Alerts }}
+          Alert: {{ .Annotations.summary }}
+          Description: {{ .Annotations.description }}
+          Severity: {{ .Labels.severity }}
+          Component: {{ .Labels.component }}
+          Time: {{ .StartsAt }}
+
+          Labels: {{ range .Labels.SortedPairs }}{{ .Name }}={{ .Value }} {{ end }}
+          {{ end }}
+
+          Please investigate immediately.
+    slack_configs:
+      - api_url: "https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK"
+        channel: "#security-alerts"
+        title: "🚨 Security Alert: {{ .GroupLabels.alertname }}"
+        text: |
+          {{ range .Alerts }}
+          *{{ .Annotations.summary }}*
+          {{ .Annotations.description }}
+          Severity: {{ .Labels.severity }}
+          {{ end }}
+        color: "danger"
+
+  - name: "ops-team"
+    email_configs:
+      - to: "ops@agency-pro.com"
+        subject: "[OPS ALERT] {{ .GroupLabels.alertname }}"
+        body: |
+          System Alert Detected
+
+          {{ range .Alerts }}
+          Alert: {{ .Annotations.summary }}
+          Description: {{ .Annotations.description }}
+          Severity: {{ .Labels.severity }}
+          Time: {{ .StartsAt }}
+          {{ end }}
+    slack_configs:
+      - api_url: "https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK"
+        channel: "#ops-alerts"
+        title: "⚠️ System Alert: {{ .GroupLabels.alertname }}"
+        text: |
+          {{ range .Alerts }}
+          *{{ .Annotations.summary }}*
+          {{ .Annotations.description }}
+          {{ end }}
+        color: "warning"
+
+  - name: "dev-team"
+    email_configs:
+      - to: "dev@agency-pro.com"
+        subject: "[DEV ALERT] {{ .GroupLabels.alertname }}"
+        body: |
+          Performance Alert
+
+          {{ range .Alerts }}
+          Alert: {{ .Annotations.summary }}
+          Description: {{ .Annotations.description }}
+          Severity: {{ .Labels.severity }}
+          Time: {{ .StartsAt }}
+          {{ end }}
+    slack_configs:
+      - api_url: "https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK"
+        channel: "#dev-alerts"
+        title: "📊 Performance Alert: {{ .GroupLabels.alertname }}"
+        text: |
+          {{ range .Alerts }}
+          *{{ .Annotations.summary }}*
+          {{ .Annotations.description }}
+          {{ end }}
+        color: "good"
+
+  - name: "admin-team"
+    email_configs:
+      - to: "admin@agency-pro.com"
+        subject: "[ADMIN ALERT] {{ .GroupLabels.alertname }}"
+        body: |
+          Business Logic Alert
+
+          {{ range .Alerts }}
+          Alert: {{ .Annotations.summary }}
+          Description: {{ .Annotations.description }}
+          Time: {{ .StartsAt }}
+          {{ end }}
+
+# Templates for custom alert formatting
+templates:
+  - "/etc/alertmanager/templates/*.tmpl"

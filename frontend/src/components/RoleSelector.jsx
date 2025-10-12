@@ -342,7 +342,7 @@ function RoleTypeBadge({ role }) {
 function PermissionSummaryModal({ open, onClose, role, user }) {
   const { getPermissionSummary, serverPerms } = usePermissions();
   const summary = getPermissionSummary();
-  
+
   // Lock body scroll when modal is open
   useEffect(() => {
     if (!open) return;

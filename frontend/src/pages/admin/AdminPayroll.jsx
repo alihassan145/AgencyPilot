@@ -72,18 +72,21 @@ export default function AdminPayroll() {
 
   if (!canViewPayroll) {
     return (
-      <div className="py-6 space-y-4 bg-gray-50 min-h-screen max-w-5xl mx-auto px-4">
-        <div className="bg-white border rounded-xl p-6 text-center">
-          <div className="text-5xl mb-2">🔒</div>
-          <div className="text-lg font-semibold">You do not have access to the Payroll section.</div>
+      <div className="max-w-7xl mx-auto p-8 lg:px-8">
+        <div className="space-y-6 sm:space-y-8">
+          <div className="bg-white border rounded-xl p-6 text-center">
+            <div className="text-5xl mb-2">🔒</div>
+            <div className="text-lg font-semibold">You do not have access to the Payroll section.</div>
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="py-6 space-y-6 bg-gray-50 min-h-screen max-w-5xl mx-auto px-4">
-      <div className="flex items-center justify-between">
+    <div className="max-w-7xl mx-auto p-8 lg:px-8">
+      <div className="space-y-6 sm:space-y-8">
+        <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-gray-800">Payroll</h1>
         {canExportPayroll && (
           <button
@@ -93,7 +96,7 @@ export default function AdminPayroll() {
             Export
           </button>
         )}
-      </div>
+        </div>
 
       {canEditPayroll ? (
         <div className="bg-white rounded-2xl shadow p-6 border">
@@ -183,6 +186,7 @@ export default function AdminPayroll() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

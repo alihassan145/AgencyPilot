@@ -245,14 +245,16 @@ export default function AdminDashboard() {
     return iconMap[action] || "📄";
   };
   return (
-    <div className="py-6 bg-gray-50 min-h-screen mx-28">
-      <div className="flex items-center justify-between">
+    <div className="max-w-7xl mx-auto p-8 lg:px-8">
+      <div className="space-y-6 sm:space-y-8">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-800">
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
             Welcome back,{" "}
             {isAdmin() ? "Admin" : isManager() ? "Manager" : "User"}!
           </h1>
-          <p className="text-gray-500 mt-1">
+          <p className="text-gray-600 mt-1 text-base sm:text-lg">
             Here's what's happening with your agency today.
           </p>
         </div>
@@ -275,7 +277,8 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 my-6">
+      {/* Statistics Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
         <ScopeBasedContent
           resource="tasks"
           allContent={
@@ -379,9 +382,10 @@ export default function AdminDashboard() {
           />
         )}
       </div>
+      {/* Client Growth Chart */}
       {canViewClients && (
-        <div className="bg-white p-6 rounded-2xl shadow mb-6">
-          <h2 className="font-semibold text-lg text-gray-800 mb-4">
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">
             Client Growth
           </h2>
           <div className="h-64">
@@ -396,14 +400,19 @@ export default function AdminDashboard() {
           </div>
         </div>
       )}
+
+      {/* Recent Activities */}
       {canViewDashboard && (
-        <div className="bg-white p-6 rounded-2xl shadow mb-6">
-          <h2 className="font-semibold text-lg text-gray-800 mb-4">
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">
             Recent Activities
           </h2>
           <ul className="space-y-3 text-sm text-gray-700">
             {recentActivities.map((a) => (
-              <li key={a._id} className="flex items-center justify-between">
+              <li
+                key={a._id}
+                className="flex items-center justify-between py-2"
+              >
                 <div className="flex items-center gap-3">
                   <span className="text-xl">{getActivityIcon(a.action)}</span>
                   <div>
@@ -423,18 +432,21 @@ export default function AdminDashboard() {
           </ul>
         </div>
       )}
+
+      {/* Team Performance */}
       {canViewTasks && (
-        <div className="bg-white p-6 rounded-2xl shadow">
-          <h2 className="font-semibold text-lg text-gray-800 mb-4">
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">
             Team Performance
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
             {teamPerformance.map((m, idx) => (
               <TeamMember key={idx} {...m} />
             ))}
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }
@@ -442,11 +454,11 @@ export default function AdminDashboard() {
 function Card({ title, value, subtitle, color, icon }) {
   return (
     <div
-      className={`p-4 rounded-2xl shadow text-white bg-gradient-to-br ${color}`}
+      className={`p-4 sm:p-6 rounded-lg shadow-sm text-white bg-gradient-to-br ${color}`}
     >
       <div className="text-sm font-medium">{title}</div>
-      <div className="text-3xl font-bold flex items-center justify-between mt-1">
-        {value} <span className="text-2xl">{icon}</span>
+      <div className="text-2xl sm:text-3xl font-bold flex items-center justify-between mt-1">
+        {value} <span className="text-xl sm:text-2xl">{icon}</span>
       </div>
       <div className="text-xs opacity-80 mt-1">{subtitle}</div>
     </div>
@@ -467,20 +479,20 @@ function Legend({ label, color }) {
 
 function TeamMember({ name, role, progress, tasks, avatar }) {
   return (
-    <div className="p-4 border rounded-xl">
+    <div className="p-4 border border-gray-200 rounded-lg hover:shadow-sm transition-shadow">
       <div className="flex items-center gap-3">
         <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-700 font-semibold">
           {avatar}
         </div>
-        <div>
-          <div className="font-medium text-gray-900">{name}</div>
+        <div className="min-w-0 flex-1">
+          <div className="font-medium text-gray-900 truncate">{name}</div>
           <div className="text-xs text-gray-500">{role}</div>
         </div>
       </div>
       <div className="mt-3">
-        <div className="h-2 bg-gray-100 rounded">
+        <div className="h-2 bg-gray-100 rounded-full">
           <div
-            className="h-2 bg-emerald-500 rounded"
+            className="h-2 bg-emerald-500 rounded-full transition-all duration-300"
             style={{ width: `${progress}%` }}
           />
         </div>

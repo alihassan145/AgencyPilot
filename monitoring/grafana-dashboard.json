@@ -1,0 +1,348 @@
+{
+  "dashboard": {
+    "id": null,
+    "title": "Agency Pro - Role-Based Access Control Dashboard",
+    "tags": ["agency-pro", "rbac", "security"],
+    "style": "dark",
+    "timezone": "browser",
+    "refresh": "30s",
+    "time": {
+      "from": "now-1h",
+      "to": "now"
+    },
+    "panels": [
+      {
+        "id": 1,
+        "title": "System Overview",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "up{job=\"agency-pro\"}",
+            "legendFormat": "Service Status"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "color": {
+              "mode": "thresholds"
+            },
+            "thresholds": {
+              "steps": [
+                { "color": "red", "value": 0 },
+                { "color": "green", "value": 1 }
+              ]
+            }
+          }
+        },
+        "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 }
+      },
+      {
+        "id": 2,
+        "title": "Active Users by Role",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "agency_pro_active_users",
+            "legendFormat": "{{role}}"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "color": {
+              "mode": "palette-classic"
+            }
+          }
+        },
+        "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 }
+      },
+      {
+        "id": 3,
+        "title": "Request Rate",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "rate(agency_pro_http_requests_total[5m])",
+            "legendFormat": "Requests/sec"
+          }
+        ],
+        "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 }
+      },
+      {
+        "id": 4,
+        "title": "Error Rate",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "rate(agency_pro_http_requests_total{status_code=~\"4..|5..\"}[5m]) / rate(agency_pro_http_requests_total[5m]) * 100",
+            "legendFormat": "Error %"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent",
+            "thresholds": {
+              "steps": [
+                { "color": "green", "value": 0 },
+                { "color": "yellow", "value": 5 },
+                { "color": "red", "value": 10 }
+              ]
+            }
+          }
+        },
+        "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 }
+      },
+      {
+        "id": 5,
+        "title": "Authentication Attempts",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(agency_pro_authentication_attempts_total[5m])",
+            "legendFormat": "{{status}}"
+          }
+        ],
+        "yAxes": [
+          {
+            "label": "Attempts/sec",
+            "min": 0
+          }
+        ],
+        "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 }
+      },
+      {
+        "id": 6,
+        "title": "Permission Checks",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(agency_pro_permission_checks_total[5m])",
+            "legendFormat": "{{result}}"
+          }
+        ],
+        "yAxes": [
+          {
+            "label": "Checks/sec",
+            "min": 0
+          }
+        ],
+        "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 }
+      },
+      {
+        "id": 7,
+        "title": "Security Violations",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(agency_pro_security_violations_total[5m])",
+            "legendFormat": "{{type}} - {{severity}}"
+          }
+        ],
+        "yAxes": [
+          {
+            "label": "Violations/sec",
+            "min": 0
+          }
+        ],
+        "alert": {
+          "conditions": [
+            {
+              "query": { "params": ["A", "5m", "now"] },
+              "reducer": { "params": [], "type": "avg" },
+              "evaluator": { "params": [0.1], "type": "gt" }
+            }
+          ],
+          "executionErrorState": "alerting",
+          "for": "5m",
+          "frequency": "10s",
+          "handler": 1,
+          "name": "High Security Violations",
+          "noDataState": "no_data"
+        },
+        "gridPos": { "h": 8, "w": 12, "x": 0, "y": 12 }
+      },
+      {
+        "id": 8,
+        "title": "Role Operations",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(agency_pro_role_operations_total[5m])",
+            "legendFormat": "{{operation}}"
+          }
+        ],
+        "yAxes": [
+          {
+            "label": "Operations/sec",
+            "min": 0
+          }
+        ],
+        "gridPos": { "h": 8, "w": 12, "x": 12, "y": 12 }
+      },
+      {
+        "id": 9,
+        "title": "Response Time by Role",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(agency_pro_http_request_duration_seconds_bucket[5m]))",
+            "legendFormat": "95th percentile - {{user_role}}"
+          },
+          {
+            "expr": "histogram_quantile(0.50, rate(agency_pro_http_request_duration_seconds_bucket[5m]))",
+            "legendFormat": "50th percentile - {{user_role}}"
+          }
+        ],
+        "yAxes": [
+          {
+            "label": "Response Time (s)",
+            "min": 0
+          }
+        ],
+        "gridPos": { "h": 8, "w": 12, "x": 0, "y": 20 }
+      },
+      {
+        "id": 10,
+        "title": "Database Operations",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(agency_pro_database_operations_total[5m])",
+            "legendFormat": "{{operation}} - {{status}}"
+          }
+        ],
+        "yAxes": [
+          {
+            "label": "Operations/sec",
+            "min": 0
+          }
+        ],
+        "gridPos": { "h": 8, "w": 12, "x": 12, "y": 20 }
+      },
+      {
+        "id": 11,
+        "title": "Cache Performance",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "agency_pro_cache_hit_rate",
+            "legendFormat": "Hit Rate %"
+          },
+          {
+            "expr": "rate(agency_pro_cache_operations_total[5m])",
+            "legendFormat": "{{operation}} - {{result}}"
+          }
+        ],
+        "yAxes": [
+          {
+            "label": "Hit Rate %",
+            "min": 0,
+            "max": 100
+          }
+        ],
+        "gridPos": { "h": 8, "w": 12, "x": 0, "y": 28 }
+      },
+      {
+        "id": 12,
+        "title": "Audit Log Activity",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(agency_pro_audit_log_entries_total[5m])",
+            "legendFormat": "{{action}}"
+          }
+        ],
+        "yAxes": [
+          {
+            "label": "Entries/sec",
+            "min": 0
+          }
+        ],
+        "gridPos": { "h": 8, "w": 12, "x": 12, "y": 28 }
+      },
+      {
+        "id": 13,
+        "title": "Top Permission Denials",
+        "type": "table",
+        "targets": [
+          {
+            "expr": "topk(10, rate(agency_pro_permission_denials_total[1h]))",
+            "format": "table",
+            "instant": true
+          }
+        ],
+        "transformations": [
+          {
+            "id": "organize",
+            "options": {
+              "excludeByName": { "Time": true, "__name__": true },
+              "renameByName": {
+                "permission": "Permission",
+                "role": "Role",
+                "resource": "Resource",
+                "Value": "Denials/hour"
+              }
+            }
+          }
+        ],
+        "gridPos": { "h": 8, "w": 12, "x": 0, "y": 36 }
+      },
+      {
+        "id": 14,
+        "title": "Failed Authentication Sources",
+        "type": "table",
+        "targets": [
+          {
+            "expr": "topk(10, rate(agency_pro_authentication_failures_total[1h]))",
+            "format": "table",
+            "instant": true
+          }
+        ],
+        "transformations": [
+          {
+            "id": "organize",
+            "options": {
+              "excludeByName": { "Time": true, "__name__": true },
+              "renameByName": {
+                "reason": "Reason",
+                "ip_address": "IP Address",
+                "Value": "Failures/hour"
+              }
+            }
+          }
+        ],
+        "gridPos": { "h": 8, "w": 12, "x": 12, "y": 36 }
+      }
+    ],
+    "templating": {
+      "list": [
+        {
+          "name": "role",
+          "type": "query",
+          "query": "label_values(agency_pro_active_users, role)",
+          "refresh": 1,
+          "includeAll": true,
+          "allValue": ".*"
+        },
+        {
+          "name": "instance",
+          "type": "query",
+          "query": "label_values(up{job=\"agency-pro\"}, instance)",
+          "refresh": 1,
+          "includeAll": true,
+          "allValue": ".*"
+        }
+      ]
+    },
+    "annotations": {
+      "list": [
+        {
+          "name": "Deployments",
+          "datasource": "prometheus",
+          "expr": "changes(agency_pro_build_info[1d])",
+          "titleFormat": "Deployment",
+          "textFormat": "New version deployed"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,53 @@
+# Agency Pro Production Cron Jobs
+# Install with: crontab scripts/crontab-production
+
+# Backup database and application files daily at 2 AM
+0 2 * * * /usr/local/bin/agency-pro-backup >> /var/log/agency-pro-backup.log 2>&1
+
+# Health check every 5 minutes
+*/5 * * * * /usr/local/bin/health-check.sh --quiet >> /var/log/agency-pro-health.log 2>&1
+
+# Clean up old log files weekly
+0 3 * * 0 find /var/log -name "agency-pro-*.log" -mtime +30 -delete
+
+# Update SSL certificates (Let's Encrypt renewal)
+0 12 * * * /usr/bin/certbot renew --quiet
+
+# Clean up old PM2 logs weekly
+0 4 * * 0 pm2 flush
+
+# Database maintenance monthly (first Sunday at 1 AM)
+0 1 1-7 * 0 mongosh agency-pro-prod --eval "db.runCommand({compact: 'auditlogs'})" --quiet
+
+# System updates check weekly (Sunday at 5 AM)
+0 5 * * 0 /usr/bin/apt list --upgradable | grep -v "WARNING" | wc -l > /tmp/updates-available
+
+# Disk space monitoring hourly
+0 * * * * df -h / | awk 'NR==2 {if(+$5 > 85) print "Disk usage: " $5}' | mail -s "Disk Space Alert" admin@agency-pro.com
+
+# Memory usage monitoring every 30 minutes
+*/30 * * * * free | awk 'NR==2{printf "Memory Usage: %.2f%%\n", $3*100/$2}' | awk '{if($3 > 85) print}' | mail -s "Memory Alert" admin@agency-pro.com
+
+# Check for failed login attempts hourly
+0 * * * * grep "authentication failure" /var/log/auth.log | tail -10 | mail -s "Failed Login Attempts" security@agency-pro.com
+
+# Application process monitoring every minute
+* * * * * pm2 list | grep -q "agency-pro.*online" || (pm2 restart agency-pro && echo "Agency Pro restarted at $(date)" | mail -s "Application Restart" admin@agency-pro.com)
+
+# Database connection monitoring every 5 minutes
+*/5 * * * * mongosh --eval "db.adminCommand('ping')" --quiet || echo "MongoDB connection failed at $(date)" | mail -s "Database Alert" admin@agency-pro.com
+
+# Redis monitoring every 10 minutes (if Redis is used)
+*/10 * * * * redis-cli ping > /dev/null || echo "Redis connection failed at $(date)" | mail -s "Redis Alert" admin@agency-pro.com
+
+# Nginx status monitoring every 5 minutes
+*/5 * * * * systemctl is-active --quiet nginx || (systemctl restart nginx && echo "Nginx restarted at $(date)" | mail -s "Nginx Restart" admin@agency-pro.com)
+
+# Security log analysis daily at 6 AM
+0 6 * * * grep -i "security\|violation\|suspicious" /var/log/agency-pro.log | tail -20 | mail -s "Daily Security Report" security@agency-pro.com
+
+# Performance metrics collection every hour
+0 * * * * curl -s http://localhost:5000/metrics | grep -E "(http_requests_total|response_time)" > /tmp/hourly-metrics-$(date +%Y%m%d_%H).txt
+
+# Clean up old metrics files weekly
+0 2 * * 1 find /tmp -name "hourly-metrics-*.txt" -mtime +7 -delete

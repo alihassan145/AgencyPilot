@@ -186,207 +186,197 @@ export default function RoleManagement() {
   });
 
   return (
-    <div className="p-6 bg-white min-h-screen">
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">
-              Role Management
-            </h1>
-            <p className="text-gray-600 mt-2 text-lg">
-              Manage user roles and permissions across the system
+    <div className="max-w-7xl mx-auto p-8 lg:px-8">
+      <div className="space-y-6 sm:space-y-8">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+            Role Management
+          </h1>
+          <p className="text-gray-600 mt-1 text-base sm:text-lg">
+            Manage user roles and permissions across the system
+          </p>
+        </div>
+        {canManageRoles && (
+          <button
+            onClick={handleCreateRole}
+            className="inline-flex items-center px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg shadow-sm transition-colors"
+          >
+            <FaPlus className="mr-2" />
+            Create Role
+          </button>
+        )}
+      </div>
+
+      {/* Message Display */}
+      {message && (
+        <div
+          className={`p-4 rounded-lg border ${
+            message.type === "success"
+              ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+              : "bg-amber-50 border-amber-200 text-amber-800"
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <span className="font-medium">{message.text}</span>
+            <button
+              onClick={() => setMessage(null)}
+              className="text-current opacity-70 hover:opacity-100 p-1 rounded transition-opacity"
+            >
+              <FaTimes />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Statistics Cards */}
+      {stats && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+          <StatCard
+            title="Total Roles"
+            value={stats.total}
+            icon={FaShieldAlt}
+            color="blue"
+            subtitle={`${stats.active} active`}
+          />
+          <StatCard
+            title="System Roles"
+            value={stats.system}
+            icon={FaLock}
+            color="gray"
+            subtitle="Protected roles"
+          />
+          <StatCard
+            title="Custom Roles"
+            value={stats.custom}
+            icon={FaCog}
+            color="purple"
+            subtitle="User-defined"
+          />
+          <StatCard
+            title="Total Users"
+            value={stats.totalUsers}
+            icon={FaUsers}
+            color="green"
+            subtitle={`Avg ${stats.avgPermissions} perms`}
+          />
+        </div>
+      )}
+
+      {/* Role Analytics */}
+      {roleStats && (
+        <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
+          <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+            <FaChartBar className="mr-2 text-indigo-600" />
+            Role Usage Analytics
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+            <div className="text-center">
+              <div className="text-2xl font-bold text-indigo-600">
+                {roleStats.mostUsedRole?.userCount || 0}
+              </div>
+              <div className="text-sm text-gray-600">
+                Most Used: {roleStats.mostUsedRole?.displayName || "N/A"}
+              </div>
+            </div>
+            <div className="text-center">
+              <div className="text-2xl font-bold text-green-600">
+                {roleStats.totalPermissions || 0}
+              </div>
+              <div className="text-sm text-gray-600">Total Permissions</div>
+            </div>
+            <div className="text-center">
+              <div className="text-2xl font-bold text-orange-600">
+                {Math.round(roleStats.avgPermissionUsage || 0)}%
+              </div>
+              <div className="text-sm text-gray-600">Avg Permission Usage</div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Roles List */}
+      <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
+        <div className="px-6 py-4 border-b border-gray-200">
+          <h3 className="text-lg font-semibold text-gray-900">All Roles</h3>
+        </div>
+
+        {error ? (
+          <div className="p-6 text-center">
+            <div className="text-amber-600 mb-2">
+              <FaExclamationTriangle className="mx-auto text-2xl mb-2" />
+              Error loading roles
+            </div>
+            <p className="text-gray-600 mb-4">{error}</p>
+            <button
+              onClick={fetchRoles}
+              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg"
+            >
+              Retry
+            </button>
+          </div>
+        ) : roles.length === 0 ? (
+          <div className="p-6 text-center">
+            <FaShieldAlt className="mx-auto text-4xl text-gray-400 mb-4" />
+            <h3 className="text-lg font-medium text-gray-900 mb-2">
+              No roles found
+            </h3>
+            <p className="text-gray-600">
+              Get started by creating your first custom role.
             </p>
           </div>
-          {canManageRoles && (
-            <button
-              onClick={handleCreateRole}
-              className="inline-flex items-center px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg shadow-sm transition-colors"
-            >
-              <FaPlus className="mr-2" />
-              Create Role
-            </button>
-          )}
-        </div>
-
-        {/* Message Display */}
-        {message && (
-          <div
-            className={`mb-6 border ${
-              message.type === "success"
-                ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-                : "bg-amber-50 border-amber-200 text-amber-800"
-            }`}
-            style={{
-              padding: DESIGN_TOKENS.spacing.lg,
-              borderRadius: DESIGN_TOKENS.borderRadius.lg,
-            }}
-          >
-            <div className="flex items-center justify-between">
-              <span className="font-medium">{message.text}</span>
-              <button
-                onClick={() => setMessage(null)}
-                className="text-current opacity-70 hover:opacity-100 p-1"
-                style={{
-                  borderRadius: DESIGN_TOKENS.borderRadius.md,
-                  transition: DESIGN_TOKENS.transitions.fast,
-                }}
-              >
-                <FaTimes />
-              </button>
-            </div>
+        ) : (
+          <div className="divide-y divide-gray-200">
+            {roles.map((role) => (
+              <RoleListItem
+                key={role.name}
+                role={role}
+                canManage={canManageRoles}
+                onEdit={() => handleEditRole(role)}
+                onDelete={() => handleDeleteRole(role)}
+                onViewPermissions={() => handleViewPermissions(role)}
+                onReset={() => handleResetRole(role)}
+                loading={actionLoading}
+              />
+            ))}
           </div>
         )}
+      </div>
 
-        {/* Statistics Cards */}
-        {stats && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-            <StatCard
-              title="Total Roles"
-              value={stats.total}
-              icon={FaShieldAlt}
-              color="blue"
-              subtitle={`${stats.active} active`}
-            />
-            <StatCard
-              title="System Roles"
-              value={stats.system}
-              icon={FaLock}
-              color="gray"
-              subtitle="Protected roles"
-            />
-            <StatCard
-              title="Custom Roles"
-              value={stats.custom}
-              icon={FaCog}
-              color="purple"
-              subtitle="User-defined"
-            />
-            <StatCard
-              title="Total Users"
-              value={stats.totalUsers}
-              icon={FaUsers}
-              color="green"
-              subtitle={`Avg ${stats.avgPermissions} perms`}
-            />
-          </div>
-        )}
+      {/* Modals */}
+      <CreateRoleModal
+        open={showCreateModal}
+        onClose={() => setShowCreateModal(false)}
+        onCreate={createRole}
+        validateName={validateRoleName}
+        onMessage={setMessage}
+      />
 
-        {/* Role Analytics */}
-        {roleStats && (
-          <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-6 mb-8">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-              <FaChartBar className="mr-2 text-indigo-600" />
-              Role Usage Analytics
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="text-center">
-                <div className="text-2xl font-bold text-indigo-600">
-                  {roleStats.mostUsedRole?.userCount || 0}
-                </div>
-                <div className="text-sm text-gray-600">
-                  Most Used: {roleStats.mostUsedRole?.displayName || "N/A"}
-                </div>
-              </div>
-              <div className="text-center">
-                <div className="text-2xl font-bold text-green-600">
-                  {roleStats.totalPermissions || 0}
-                </div>
-                <div className="text-sm text-gray-600">Total Permissions</div>
-              </div>
-              <div className="text-center">
-                <div className="text-2xl font-bold text-orange-600">
-                  {Math.round(roleStats.avgPermissionUsage || 0)}%
-                </div>
-                <div className="text-sm text-gray-600">
-                  Avg Permission Usage
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
+      <EditRoleModal
+        open={showEditModal}
+        onClose={() => setShowEditModal(false)}
+        role={selectedRole}
+        onUpdate={updateRole}
+        onMessage={setMessage}
+      />
 
-        {/* Roles List */}
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
-          <div className="px-6 py-4 border-b border-gray-200">
-            <h3 className="text-lg font-semibold text-gray-900">All Roles</h3>
-          </div>
+      <DeleteRoleModal
+        open={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        role={selectedRole}
+        onDelete={deleteRole}
+        onMessage={setMessage}
+      />
 
-          {error ? (
-            <div className="p-6 text-center">
-              <div className="text-amber-600 mb-2">
-                <FaExclamationTriangle className="mx-auto text-2xl mb-2" />
-                Error loading roles
-              </div>
-              <p className="text-gray-600 mb-4">{error}</p>
-              <button
-                onClick={fetchRoles}
-                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg"
-              >
-                Retry
-              </button>
-            </div>
-          ) : roles.length === 0 ? (
-            <div className="p-6 text-center">
-              <FaShieldAlt className="mx-auto text-4xl text-gray-400 mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">
-                No roles found
-              </h3>
-              <p className="text-gray-600">
-                Get started by creating your first custom role.
-              </p>
-            </div>
-          ) : (
-            <div className="divide-y divide-gray-200">
-              {roles.map((role) => (
-                <RoleListItem
-                  key={role.name}
-                  role={role}
-                  canManage={canManageRoles}
-                  onEdit={() => handleEditRole(role)}
-                  onDelete={() => handleDeleteRole(role)}
-                  onViewPermissions={() => handleViewPermissions(role)}
-                  onReset={() => handleResetRole(role)}
-                  loading={actionLoading}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Modals */}
-        <CreateRoleModal
-          open={showCreateModal}
-          onClose={() => setShowCreateModal(false)}
-          onCreate={createRole}
-          validateName={validateRoleName}
-          onMessage={setMessage}
-        />
-
-        <EditRoleModal
-          open={showEditModal}
-          onClose={() => setShowEditModal(false)}
-          role={selectedRole}
-          onUpdate={updateRole}
-          onMessage={setMessage}
-        />
-
-        <DeleteRoleModal
-          open={showDeleteModal}
-          onClose={() => setShowDeleteModal(false)}
-          role={selectedRole}
-          onDelete={deleteRole}
-          onMessage={setMessage}
-        />
-
-        <PermissionMatrixModal
-          open={showPermissionMatrix}
-          onClose={() => setShowPermissionMatrix(false)}
-          role={selectedRole}
-          canEdit={canManageRoles}
-          onUpdate={updateRole}
-          onMessage={setMessage}
-        />
+      <PermissionMatrixModal
+        open={showPermissionMatrix}
+        onClose={() => setShowPermissionMatrix(false)}
+        role={selectedRole}
+        canEdit={canManageRoles}
+        onUpdate={updateRole}
+        onMessage={setMessage}
+      />
       </div>
     </div>
   );
@@ -396,22 +386,24 @@ export default function RoleManagement() {
 function StatCard({ title, value, icon: Icon, color, subtitle }) {
   const colorClasses = {
     blue: "bg-blue-50 text-blue-600 border-blue-200",
-    gray: "bg-indigo-50 text-indigo-600 border-indigo-200",
+    gray: "bg-gray-50 text-gray-600 border-gray-200",
     purple: "bg-purple-50 text-purple-600 border-purple-200",
     green: "bg-emerald-50 text-emerald-600 border-emerald-200",
   };
 
   return (
-    <div className="bg-white rounded-lg border border-slate-200 shadow-sm p-6">
+    <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-6 hover:shadow-md transition-shadow duration-200">
       <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm font-medium text-slate-600">{title}</p>
-          <p className="text-2xl font-bold text-slate-900">{value}</p>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-medium text-gray-600 truncate">{title}</p>
+          <p className="text-2xl font-bold text-gray-900">{value}</p>
           {subtitle && (
-            <p className="text-xs text-slate-500 mt-1">{subtitle}</p>
+            <p className="text-xs text-gray-500 mt-1 truncate">{subtitle}</p>
           )}
         </div>
-        <div className={`p-3 rounded-lg border ${colorClasses[color]}`}>
+        <div
+          className={`p-3 rounded-lg border flex-shrink-0 ${colorClasses[color]}`}
+        >
           <Icon className="text-xl" />
         </div>
       </div>
@@ -775,7 +767,8 @@ function EditRoleModal({ open, onClose, role, onUpdate, onMessage }) {
     if (open) {
       const prevOverflow = document.body.style.overflow;
       const prevPaddingRight = document.body.style.paddingRight;
-      const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+      const scrollbarWidth =
+        window.innerWidth - document.documentElement.clientWidth;
       document.body.style.overflow = "hidden";
       if (scrollbarWidth > 0) {
         document.body.style.paddingRight = `${scrollbarWidth}px`;
@@ -813,13 +806,22 @@ function EditRoleModal({ open, onClose, role, onUpdate, onMessage }) {
   if (!open || !role) return null;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden overscroll-contain bg-black bg-opacity-50" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-50 overflow-hidden overscroll-contain bg-black bg-opacity-50"
+      onClick={onClose}
+    >
       <div className="flex items-center justify-center min-h-screen px-4 py-8">
-        <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden"
+          onClick={(e) => e.stopPropagation()}
+        >
           {/* Header */}
           <div className="flex items-center justify-between p-6 border-b border-slate-200 bg-white">
             <h3 className="text-lg font-semibold text-slate-900">Edit Role</h3>
-            <button onClick={onClose} className="text-slate-400 hover:text-slate-600 transition-colors">
+            <button
+              onClick={onClose}
+              className="text-slate-400 hover:text-slate-600 transition-colors"
+            >
               <FaTimes />
             </button>
           </div>
@@ -827,18 +829,24 @@ function EditRoleModal({ open, onClose, role, onUpdate, onMessage }) {
           {/* Content */}
           <form onSubmit={handleSubmit} className="p-6 space-y-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Role Name</label>
+              <label className="block text-sm font-medium text-slate-700 mb-1">
+                Role Name
+              </label>
               <input
                 type="text"
                 value={role.name}
                 disabled
                 className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-indigo-50 text-slate-500"
               />
-              <p className="mt-1 text-xs text-slate-500">Role name cannot be changed after creation</p>
+              <p className="mt-1 text-xs text-slate-500">
+                Role name cannot be changed after creation
+              </p>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Display Name *</label>
+              <label className="block text-sm font-medium text-slate-700 mb-1">
+                Display Name *
+              </label>
               <input
                 type="text"
                 value={formData.displayName}
@@ -855,7 +863,9 @@ function EditRoleModal({ open, onClose, role, onUpdate, onMessage }) {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Description</label>
+              <label className="block text-sm font-medium text-slate-700 mb-1">
+                Description
+              </label>
               <textarea
                 value={formData.description}
                 onChange={(e) =>
@@ -871,20 +881,26 @@ function EditRoleModal({ open, onClose, role, onUpdate, onMessage }) {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">Color Theme</label>
+              <label className="block text-sm font-medium text-slate-700 mb-2">
+                Color Theme
+              </label>
               <div className="grid grid-cols-3 gap-2">
                 {colors.map((color) => (
                   <button
                     key={color.value}
                     type="button"
-                    onClick={() => setFormData((prev) => ({ ...prev, color: color.value }))}
+                    onClick={() =>
+                      setFormData((prev) => ({ ...prev, color: color.value }))
+                    }
                     className={`flex items-center space-x-2 p-2 rounded-lg border transition-colors ${
                       formData.color === color.value
                         ? "border-indigo-500 bg-indigo-50"
                         : "border-slate-200 hover:bg-indigo-50"
                     }`}
                   >
-                    <div className={`w-4 h-4 rounded-full ${color.class}`}></div>
+                    <div
+                      className={`w-4 h-4 rounded-full ${color.class}`}
+                    ></div>
                     <span className="text-sm">{color.label}</span>
                   </button>
                 ))}
@@ -905,9 +921,13 @@ function EditRoleModal({ open, onClose, role, onUpdate, onMessage }) {
                     }
                     className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                   />
-                  <span className="text-sm font-medium text-slate-700">Active Role</span>
+                  <span className="text-sm font-medium text-slate-700">
+                    Active Role
+                  </span>
                 </label>
-                <p className="mt-1 text-xs text-slate-500">Inactive roles cannot be assigned to new users</p>
+                <p className="mt-1 text-xs text-slate-500">
+                  Inactive roles cannot be assigned to new users
+                </p>
               </div>
             )}
 
@@ -944,7 +964,8 @@ function DeleteRoleModal({ open, onClose, role, onDelete, onMessage }) {
     if (open) {
       const prevOverflow = document.body.style.overflow;
       const prevPaddingRight = document.body.style.paddingRight;
-      const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+      const scrollbarWidth =
+        window.innerWidth - document.documentElement.clientWidth;
       document.body.style.overflow = "hidden";
       if (scrollbarWidth > 0) {
         document.body.style.paddingRight = `${scrollbarWidth}px`;
@@ -983,16 +1004,25 @@ function DeleteRoleModal({ open, onClose, role, onDelete, onMessage }) {
   if (!open || !role) return null;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden overscroll-contain bg-black bg-opacity-50" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-50 overflow-hidden overscroll-contain bg-black bg-opacity-50"
+      onClick={onClose}
+    >
       <div className="flex items-center justify-center min-h-screen px-4 py-8">
-        <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden"
+          onClick={(e) => e.stopPropagation()}
+        >
           {/* Header */}
           <div className="flex items-center justify-between p-6 border-b border-slate-200 bg-white">
             <h3 className="text-lg font-semibold text-slate-900 flex items-center">
               <FaExclamationTriangle className="text-amber-500 mr-2" />
               Delete Role
             </h3>
-            <button onClick={onClose} className="text-slate-400 hover:text-slate-600 transition-colors">
+            <button
+              onClick={onClose}
+              className="text-slate-400 hover:text-slate-600 transition-colors"
+            >
               <FaTimes />
             </button>
           </div>
@@ -1000,7 +1030,9 @@ function DeleteRoleModal({ open, onClose, role, onDelete, onMessage }) {
           {/* Content */}
           <div className="p-6">
             <p className="text-slate-600 mb-4">
-              You are about to delete the role <strong>"{role.displayName || role.name}"</strong>. This action cannot be undone.
+              You are about to delete the role{" "}
+              <strong>"{role.displayName || role.name}"</strong>. This action
+              cannot be undone.
             </p>
 
             {role.userCount > 0 && (
@@ -1008,11 +1040,13 @@ function DeleteRoleModal({ open, onClose, role, onDelete, onMessage }) {
                 <div className="flex items-center">
                   <FaExclamationTriangle className="text-yellow-500 mr-2" />
                   <span className="text-sm font-medium text-yellow-800">
-                    Warning: {role.userCount} user{role.userCount !== 1 ? "s" : ""} currently assigned
+                    Warning: {role.userCount} user
+                    {role.userCount !== 1 ? "s" : ""} currently assigned
                   </span>
                 </div>
                 <p className="text-sm text-yellow-700 mt-1">
-                  These users will be automatically reassigned to the "employee" role.
+                  These users will be automatically reassigned to the "employee"
+                  role.
                 </p>
               </div>
             )}
@@ -1068,7 +1102,8 @@ function PermissionMatrixModal({
     if (open) {
       const prevOverflow = document.body.style.overflow;
       const prevPaddingRight = document.body.style.paddingRight;
-      const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+      const scrollbarWidth =
+        window.innerWidth - document.documentElement.clientWidth;
       document.body.style.overflow = "hidden";
       if (scrollbarWidth > 0) {
         document.body.style.paddingRight = `${scrollbarWidth}px`;

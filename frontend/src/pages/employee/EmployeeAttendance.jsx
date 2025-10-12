@@ -40,30 +40,31 @@ export default function EmployeeAttendance() {
   };
 
   return (
-    <div className="p-6 space-y-4 mx-24">
-      <div className="flex items-center justify-between">
-        <h2 className="text-xl font-semibold">My Attendance</h2>
-        <div className="space-x-2">
-          <button
-            onClick={checkIn}
-            disabled={isCheckedIn}
-            className={`px-3 py-1 rounded text-white ${
-              isCheckedIn ? "bg-indigo-400 cursor-not-allowed" : "bg-indigo-600"
-            }`}
-          >
-            Check In
-          </button>
-          <button
-            onClick={checkOut}
-            disabled={!isCheckedIn}
-            className={`px-3 py-1 rounded text-white ${
-              !isCheckedIn ? "bg-gray-400 cursor-not-allowed" : "bg-gray-700"
-            }`}
-          >
-            Check Out
-          </button>
+    <div className="max-w-7xl mx-auto p-8 lg:px-8">
+      <div className="space-y-6 sm:space-y-8">
+        <div className="flex items-center justify-between">
+          <h2 className="text-xl font-semibold">My Attendance</h2>
+          <div className="space-x-2">
+            <button
+              onClick={checkIn}
+              disabled={isCheckedIn}
+              className={`px-3 py-1 rounded text-white ${
+                isCheckedIn ? "bg-indigo-400 cursor-not-allowed" : "bg-indigo-600"
+              }`}
+            >
+              Check In
+            </button>
+            <button
+              onClick={checkOut}
+              disabled={!isCheckedIn}
+              className={`px-3 py-1 rounded text-white ${
+                !isCheckedIn ? "bg-gray-400 cursor-not-allowed" : "bg-gray-700"
+              }`}
+            >
+              Check Out
+            </button>
+          </div>
         </div>
-      </div>
 
       {msg && (
         <div className="text-sm text-green-700 bg-green-50 border border-green-200 rounded px-3 py-2">
@@ -118,6 +119,7 @@ export default function EmployeeAttendance() {
               ))}
           </tbody>
         </table>
+      </div>
       </div>
     </div>
   );
