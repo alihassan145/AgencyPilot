@@ -134,11 +134,13 @@ The system supports four default roles (Admin, Manager, Employee, Client) with p
 
 #### Acceptance Criteria
 
-1. WHEN adding team members THEN the system SHALL only show "Reporting To" dropdown for Employee and Manager roles
-2. WHEN managing departments THEN the system SHALL provide CRUD operations within the Team Management module
-3. WHEN updating existing member roles THEN the system SHALL save role changes successfully
-4. WHEN creating new members THEN the system SHALL maintain the selected role assignment
+1. WHEN adding team members THEN the system SHALL only show "Reporting To" dropdown for Employee and Manager roles, not for Admin roles
+2. WHEN managing departments THEN the system SHALL provide CRUD operations within the Team Management module (not as separate menu)
+3. WHEN updating existing member roles THEN the system SHALL save role changes successfully and prevent automatic role reassignment
+4. WHEN creating new members THEN the system SHALL maintain the selected role assignment and prevent automatic assignment to Employee role
 5. WHEN adding team members THEN the system SHALL require setting initial password and force password change on first login
+6. WHEN selecting reporting managers THEN the system SHALL allow multiple Managers/Admins to be selectable from the dropdown
+7. WHEN managing departments THEN the system SHALL include predefined departments: Creative, SEO, Operations, Marketing, Support, Development
 
 ### Requirement 12
 
@@ -160,9 +162,11 @@ The system supports four default roles (Admin, Manager, Employee, Client) with p
 
 1. WHEN viewing attendance summary THEN the system SHALL display total working hours (daily and monthly)
 2. WHEN checking attendance records THEN the system SHALL show late attendance count, timely attendance count, and half-days
-3. WHEN accessing attendance details THEN the system SHALL provide complete login/logout history
+3. WHEN accessing attendance details THEN the system SHALL provide complete login/logout history with "More Detail" link to Payout Summary
 4. WHEN marking attendance THEN the system SHALL support both automatic (login/logout) and manual (check-in/check-out) methods
 5. WHEN attendance falls below thresholds THEN the system SHALL use color coding (Green: 75%+, Yellow: 50-75%, Red: <50%)
+6. WHEN implementing future scope THEN the system SHALL support auto logout after 5-10 minutes of inactivity
+7. WHEN displaying attendance interface THEN the system SHALL include Check-In/Check-Out buttons in the header for easy access
 
 ### Requirement 14
 
@@ -183,10 +187,13 @@ The system supports four default roles (Admin, Manager, Employee, Client) with p
 #### Acceptance Criteria
 
 1. WHEN calculating payroll THEN the system SHALL support both summary method (manual entry) and time tracking method (automatic calculation)
-2. WHEN setting up payroll THEN the system SHALL allow configuration of base salary, overtime rates, late penalties, and bonus structures
+2. WHEN setting up payroll THEN the system SHALL allow configuration of base salary, overtime rates (per minute/hour/day), late penalties (per minute/hour/day), and bonus structures
 3. WHEN processing payroll THEN the system SHALL integrate attendance data, leave records, and performance metrics
 4. WHEN employees view payroll THEN the system SHALL show only their personal salary details and earnings summary
 5. WHEN generating payroll reports THEN the system SHALL provide detailed breakdowns of earnings, deductions, and net pay
+6. WHEN calculating overtime THEN the system SHALL make overtime approval optional and require manager decision for overtime consideration
+7. WHEN processing salaries above 12000 THEN the system SHALL automatically apply a tax deduction of 200
+8. WHEN calculating leave deductions THEN the system SHALL apply double deduction (two days' salary) for leave without prior intimation
 
 ### Requirement 16
 
@@ -235,3 +242,51 @@ The system supports four default roles (Admin, Manager, Employee, Client) with p
 3. WHEN clients view project data THEN the system SHALL show only information related to their specific projects
 4. WHEN clients access calendar THEN the system SHALL allow viewing and editing only their project-related events (if enabled by admin)
 5. WHEN clients interact with the system THEN the system SHALL log all activities for audit purposes
+
+### Requirement 20
+
+**User Story:** As a Team Member, I want WhatsApp integration for task notifications, so that I can receive real-time updates about task completions and project progress.
+
+#### Acceptance Criteria
+
+1. WHEN a task is marked as Completed THEN the system SHALL provide a WhatsApp Group update button
+2. WHEN the WhatsApp update button is clicked THEN the system SHALL send notification to the configured WhatsApp group
+3. WHEN setting up WhatsApp integration THEN the system SHALL allow Admin to configure WhatsApp group links
+4. WHEN task status changes to Completed THEN the system SHALL automatically trigger WhatsApp notification if configured
+5. WHEN managing WhatsApp settings THEN the system SHALL provide Admin-only access to WhatsApp group configuration
+
+### Requirement 21
+
+**User Story:** As a System User, I want proper password management and security features, so that I can maintain secure access to my account.
+
+#### Acceptance Criteria
+
+1. WHEN Admin adds new team members THEN the system SHALL require setting an initial password
+2. WHEN users log in for the first time THEN the system SHALL force password change from initial password
+3. WHEN users forget passwords THEN the system SHALL allow Admin to reset passwords for any user
+4. WHEN Employees or Managers need password changes THEN the system SHALL allow them to change their own passwords only
+5. WHEN password reset occurs THEN the system SHALL log the password reset activity for audit purposes
+
+### Requirement 22
+
+**User Story:** As a Dashboard User, I want comprehensive dashboard views with role-appropriate data, so that I can quickly understand system status and my work priorities.
+
+#### Acceptance Criteria
+
+1. WHEN accessing the dashboard THEN the system SHALL display overview cards for Total Clients, Active Tasks, Present Today, and Completed Tasks
+2. WHEN viewing dashboard charts THEN the system SHALL show progress charts for Task Status (To Do, In Progress, Done)
+3. WHEN checking recent activity THEN the system SHALL display a Recent Activity Feed with relevant updates
+4. WHEN viewing attendance summary THEN the system SHALL show Today's Attendance Summary on the dashboard
+5. WHEN data scope is applied THEN the system SHALL show Admin full data access, Manager team-level data, and Employee personal summary only
+
+### Requirement 23
+
+**User Story:** As a System Administrator, I want proper navigation and menu organization, so that users can efficiently access their permitted features.
+
+#### Acceptance Criteria
+
+1. WHEN organizing navigation THEN the system SHALL remove Notifications from the sidebar menu and place it as a bell icon in the top bar
+2. WHEN accessing notifications THEN the system SHALL provide real-time notifications with click-through to complete notification history
+3. WHEN managing Access Control THEN the system SHALL include Access Control option in the menu bar for authorized users
+4. WHEN users navigate THEN the system SHALL maintain consistent navigation patterns across all role-based interfaces
+5. WHEN menu items are displayed THEN the system SHALL show only items that users have permission to access

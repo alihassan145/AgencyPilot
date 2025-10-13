@@ -1,10 +1,32 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import api from "../api/client";
 
-export const fetchClients = createAsyncThunk("clients/fetchAll", async () => {
-  const { data } = await api.get("/clients");
-  return data || [];
-});
+export const fetchClients = createAsyncThunk(
+  "clients/fetchAll",
+  async (filters = {}) => {
+    const params = new URLSearchParams();
+
+    // Add filtering parameters
+    if (filters.plan) params.append("plan", filters.plan);
+    if (filters.status) params.append("status", filters.status);
+    if (filters.startDateFrom)
+      params.append("startDateFrom", filters.startDateFrom);
+    if (filters.startDateTo) params.append("startDateTo", filters.startDateTo);
+    if (filters.expiryDateFrom)
+      params.append("expiryDateFrom", filters.expiryDateFrom);
+    if (filters.expiryDateTo)
+      params.append("expiryDateTo", filters.expiryDateTo);
+    if (filters.search) params.append("search", filters.search);
+    if (filters.page) params.append("page", filters.page);
+    if (filters.limit) params.append("limit", filters.limit);
+
+    const queryString = params.toString();
+    const url = queryString ? `/clients?${queryString}` : "/clients";
+
+    const { data } = await api.get(url);
+    return data?.clients || data || [];
+  }
+);
 
 export const createClient = createAsyncThunk(
   "clients/create",

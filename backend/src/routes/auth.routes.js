@@ -7,6 +7,8 @@ const {
   login,
   changePassword,
   adminResetPassword,
+  validatePassword,
+  forcePasswordChange,
 } = require("../controllers/auth.controller");
 
 router.post(
@@ -44,10 +46,30 @@ router.post(
   allowRoles("admin"),
   [
     body("userId").isString().notEmpty(),
-    body("newPassword").isString().isLength({ min: 6 }),
+    body("newPassword").optional().isString().isLength({ min: 8 }),
   ],
   validate,
   adminResetPassword
+);
+
+// Password validation endpoint
+router.post(
+  "/validate-password",
+  [body("password").isString().notEmpty()],
+  validate,
+  validatePassword
+);
+
+// Force password change for users with mustChangePassword flag
+router.post(
+  "/force-password-change",
+  authenticate,
+  [
+    body("currentPassword").isString().notEmpty(),
+    body("newPassword").isString().isLength({ min: 8 }),
+  ],
+  validate,
+  forcePasswordChange
 );
 
 module.exports = router;

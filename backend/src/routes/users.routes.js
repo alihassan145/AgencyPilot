@@ -3,6 +3,7 @@ const { authenticate, allowRoles } = require("../middleware/auth");
 const {
   listUsers,
   getMe,
+  updateMe,
   createUser,
   updateUser,
   deleteUser,
@@ -24,6 +25,7 @@ const { adminResetPassword } = require("../controllers/auth.controller");
 router.use(authenticate);
 
 router.get("/me", getMe);
+router.patch("/me", updateMe);
 router.get("/stats", allowRoles("admin"), getUserStats);
 router.get("/hierarchy", allowRoles("admin", "manager"), getTeamHierarchy);
 router.get("/role/:role", allowRoles("admin"), getUsersByRole);

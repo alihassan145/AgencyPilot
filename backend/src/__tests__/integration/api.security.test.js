@@ -2,7 +2,7 @@ const request = require("supertest");
 const express = require("express");
 const jwt = require("jsonwebtoken");
 const { requirePermission } = require("../../middleware/permissions");
-const { auth } = require("../../middleware/auth");
+const { authenticate } = require("../../middleware/auth");
 const { Role } = require("../../models/Role");
 const { User } = require("../../models/User");
 const { AuditService } = require("../../services/audit.service");
@@ -22,7 +22,7 @@ describe("API Security Integration Tests", () => {
     // Test routes with different permission requirements
     app.get(
       "/api/admin-only",
-      auth,
+      authenticate,
       requirePermission("settings-manage-roles"),
       (req, res) => {
         res.json({ message: "Admin only access granted" });
@@ -31,7 +31,7 @@ describe("API Security Integration Tests", () => {
 
     app.get(
       "/api/manager-team",
-      auth,
+      authenticate,
       requirePermission("team-view-team"),
       (req, res) => {
         res.json({ message: "Manager team access granted" });
@@ -40,7 +40,7 @@ describe("API Security Integration Tests", () => {
 
     app.get(
       "/api/employee-self",
-      auth,
+      authenticate,
       requirePermission("dashboard-view-self"),
       (req, res) => {
         res.json({ message: "Employee self access granted" });
@@ -49,7 +49,7 @@ describe("API Security Integration Tests", () => {
 
     app.get(
       "/api/client-tasks",
-      auth,
+      authenticate,
       requirePermission("tasks-view-self"),
       (req, res) => {
         res.json({ message: "Client tasks access granted" });

@@ -179,8 +179,9 @@ class AuditService {
    * Log password change
    * @param {string} userId - User who changed password
    * @param {Object} req - Express request object
+   * @param {Object} options - Additional options (e.g., forced change)
    */
-  static async logPasswordChange(userId, req = {}) {
+  static async logPasswordChange(userId, req = {}, options = {}) {
     try {
       await AuditLog.create({
         action: "password_changed",
@@ -190,11 +191,40 @@ class AuditService {
         userAgent: req.get?.("User-Agent"),
         details: {
           timestamp: new Date(),
-          description: "Password changed successfully",
+          forced: options.forced || false,
+          description: options.forced
+            ? "Password changed (forced change)"
+            : "Password changed successfully",
         },
       });
     } catch (error) {
       console.error("Failed to log password change:", error);
+    }
+  }
+
+  /**
+   * Log profile update
+   * @param {string} userId - User who updated their profile
+   * @param {Object} updates - Fields that were updated
+   * @param {Object} req - Express request object
+   */
+  static async logProfileUpdate(userId, updates, req = {}) {
+    try {
+      await AuditLog.create({
+        action: "profile_updated",
+        userId,
+        granted: true,
+        newValue: updates,
+        ipAddress: req.ip || req.connection?.remoteAddress,
+        userAgent: req.get?.("User-Agent"),
+        details: {
+          timestamp: new Date(),
+          updatedFields: Object.keys(updates),
+          description: "Profile updated successfully",
+        },
+      });
+    } catch (error) {
+      console.error("Failed to log profile update:", error);
     }
   }
 
@@ -559,26 +589,59 @@ class AuditService {
   }
 
   /**
-   * Log task update
+   * Log task update with change history
    * @param {string} userId - User who updated the task
    * @param {string} taskId - ID of updated task
    * @param {Object} changes - Changes made to task
    * @param {Object} req - Express request object
+   * @param {Object} originalValues - Original values before update
    */
-  static async logTaskUpdate(userId, taskId, changes, req = {}) {
+  static async logTaskUpdate(
+    userId,
+    taskId,
+    changes,
+    req = {},
+    originalValues = {}
+  ) {
     try {
+      // Create audit log entry
       await AuditLog.create({
         action: "task_updated",
         userId,
         resource: "task",
+        oldValue: originalValues,
         newValue: { taskId, changes },
         ipAddress: req.ip || req.connection?.remoteAddress,
         userAgent: req.get?.("User-Agent"),
         details: {
           timestamp: new Date(),
           description: "Task updated",
+          changedFields: Object.keys(changes),
         },
       });
+
+      // Update task change history directly in the task document
+      const { Task } = require("../models/Task");
+      const changeHistoryEntries = [];
+
+      for (const [field, newValue] of Object.entries(changes)) {
+        if (originalValues[field] !== newValue) {
+          changeHistoryEntries.push({
+            field,
+            oldValue: originalValues[field],
+            newValue,
+            changedBy: userId,
+            changedAt: new Date(),
+            reason: req.body?.changeReason || "Task update",
+          });
+        }
+      }
+
+      if (changeHistoryEntries.length > 0) {
+        await Task.findByIdAndUpdate(taskId, {
+          $push: { changeHistory: { $each: changeHistoryEntries } },
+        });
+      }
     } catch (error) {
       console.error("Failed to log task update:", error);
     }
@@ -1034,6 +1097,95 @@ class AuditService {
         accountLockouts: 0,
         totalThreats: 0,
       };
+    }
+  }
+
+  /**
+   * Log client creation
+   * @param {string} clientId - ID of created client
+   * @param {string} companyName - Name of client company
+   * @param {string} createdBy - User who created the client
+   * @param {Object} req - Express request object
+   */
+  static async logClientCreated(clientId, companyName, createdBy, req = {}) {
+    try {
+      await AuditLog.create({
+        action: "client_created",
+        userId: createdBy,
+        resource: "client",
+        newValue: { id: clientId, companyName },
+        ipAddress: req.ip || req.connection?.remoteAddress,
+        userAgent: req.get?.("User-Agent"),
+        details: {
+          timestamp: new Date(),
+          description: `Client ${companyName} created`,
+        },
+      });
+    } catch (error) {
+      console.error("Failed to log client creation:", error);
+    }
+  }
+
+  /**
+   * Log client update
+   * @param {string} clientId - ID of updated client
+   * @param {Object} oldValues - Previous values
+   * @param {Object} newValues - New values
+   * @param {string} updatedBy - User who updated the client
+   * @param {Object} req - Express request object
+   */
+  static async logClientUpdated(
+    clientId,
+    oldValues,
+    newValues,
+    updatedBy,
+    req = {}
+  ) {
+    try {
+      await AuditLog.create({
+        action: "client_updated",
+        userId: updatedBy,
+        resource: "client",
+        oldValue: oldValues,
+        newValue: newValues,
+        ipAddress: req.ip || req.connection?.remoteAddress,
+        userAgent: req.get?.("User-Agent"),
+        details: {
+          timestamp: new Date(),
+          clientId,
+          description: `Client ${
+            newValues.companyName || oldValues.companyName
+          } updated`,
+        },
+      });
+    } catch (error) {
+      console.error("Failed to log client update:", error);
+    }
+  }
+
+  /**
+   * Log client deletion
+   * @param {string} clientId - ID of deleted client
+   * @param {string} companyName - Name of client company
+   * @param {string} deletedBy - User who deleted the client
+   * @param {Object} req - Express request object
+   */
+  static async logClientDeleted(clientId, companyName, deletedBy, req = {}) {
+    try {
+      await AuditLog.create({
+        action: "client_deleted",
+        userId: deletedBy,
+        resource: "client",
+        oldValue: { id: clientId, companyName },
+        ipAddress: req.ip || req.connection?.remoteAddress,
+        userAgent: req.get?.("User-Agent"),
+        details: {
+          timestamp: new Date(),
+          description: `Client ${companyName} deleted`,
+        },
+      });
+    } catch (error) {
+      console.error("Failed to log client deletion:", error);
     }
   }
 }

@@ -139,6 +139,20 @@ const updateTask = asyncHandler(async (req, res) => {
   const task = await Task.findById(req.params.id);
   if (!task) return res.status(404).json({ message: "Task not found" });
 
+  // Store original values for audit trail
+  const originalValues = {
+    title: task.title,
+    description: task.description,
+    assignedTo: task.assignedTo,
+    reportingManager: task.reportingManager,
+    client: task.client,
+    dueDate: task.dueDate,
+    priority: task.priority,
+    status: task.status,
+    projectId: task.projectId,
+    projectName: task.projectName,
+  };
+
   // Clients can only update their own tasks and only certain fields
   if (req.user.role === "client") {
     // Check if client can access this task
@@ -162,38 +176,81 @@ const updateTask = asyncHandler(async (req, res) => {
       new: true,
     }).populate("assignedTo reportingManager client approvedBy");
 
-    // Log client task update
-    await AuditService.logTaskUpdate(req.user.id, task._id, pl, req);
+    // Log client task update with change history
+    await AuditService.logTaskUpdate(
+      req.user.id,
+      task._id,
+      pl,
+      req,
+      originalValues
+    );
 
     return res.json(updated);
   }
 
-  // Employees can only update their own task status
+  // Employees can only update their own task status and some fields
   if (req.user.role === "employee") {
     if (task.assignedTo.toString() !== req.user.id)
       return res.status(403).json({ message: "Forbidden" });
-    const allowed = ["status"];
+
+    // Allow employees to update status, description, and priority of their own tasks
+    const allowed = ["status", "description", "priority"];
     const pl = Object.keys(payload).reduce(
       (acc, key) =>
         allowed.includes(key) ? { ...acc, [key]: payload[key] } : acc,
       {}
     );
+
     if (pl.status === "done" && task.status !== "done")
       pl.completedAt = new Date();
+
     const updated = await Task.findByIdAndUpdate(task._id, pl, {
       new: true,
     }).populate("assignedTo reportingManager client approvedBy");
+
+    // Log employee task update with change history
+    await AuditService.logTaskUpdate(
+      req.user.id,
+      task._id,
+      pl,
+      req,
+      originalValues
+    );
+
     return res.json(updated);
   }
 
-  // Manager/Admin can update all fields
+  // Manager/Admin can update all fields with comprehensive editing capabilities
   const statusChangedToDone =
     payload.status === "done" && task.status !== "done";
   if (statusChangedToDone) payload.completedAt = new Date();
 
+  // Validate assignedTo and reportingManager if provided
+  if (payload.assignedTo) {
+    const assignedUser = await User.findById(payload.assignedTo);
+    if (!assignedUser || !assignedUser.isActive) {
+      return res.status(400).json({ message: "Invalid assigned user" });
+    }
+  }
+
+  if (payload.reportingManager) {
+    const manager = await User.findById(payload.reportingManager);
+    if (!manager || !manager.isActive) {
+      return res.status(400).json({ message: "Invalid reporting manager" });
+    }
+  }
+
+  // Validate client if provided
+  if (payload.client) {
+    const client = await Client.findById(payload.client);
+    if (!client || !client.isActive) {
+      return res.status(400).json({ message: "Invalid client" });
+    }
+  }
+
   const updated = await Task.findByIdAndUpdate(task._id, payload, {
     new: true,
-  }).populate("assignedTo client approvedBy");
+  }).populate("assignedTo reportingManager client approvedBy");
 
   if (statusChangedToDone) {
     const client = updated.client
@@ -202,8 +259,14 @@ const updateTask = asyncHandler(async (req, res) => {
     await sendTaskCompletedNotification({ task: updated, client });
   }
 
-  // Log task update
-  await AuditService.logTaskUpdate(req.user.id, task._id, payload, req);
+  // Log comprehensive task update with change history
+  await AuditService.logTaskUpdate(
+    req.user.id,
+    task._id,
+    payload,
+    req,
+    originalValues
+  );
 
   res.json(updated);
 });
@@ -299,6 +362,153 @@ const getPendingTasks = asyncHandler(async (req, res) => {
   res.json(tasks);
 });
 
+// Get task change history
+const getTaskHistory = asyncHandler(async (req, res) => {
+  const task = await Task.findById(req.params.id).populate(
+    "changeHistory.changedBy",
+    "name email"
+  );
+
+  if (!task) {
+    return res.status(404).json({ message: "Task not found" });
+  }
+
+  // Check access permissions
+  if (req.user.role === "client") {
+    const hasAccess =
+      (task.client && task.client.toString() === req.user.client.toString()) ||
+      task.assignedTo.toString() === req.user.id;
+
+    if (!hasAccess) {
+      return res.status(403).json({ message: "Access denied" });
+    }
+  } else if (req.user.role === "employee") {
+    if (task.assignedTo.toString() !== req.user.id) {
+      return res.status(403).json({ message: "Access denied" });
+    }
+  }
+
+  res.json({
+    taskId: task._id,
+    title: task.title,
+    changeHistory: task.changeHistory.sort((a, b) => b.changedAt - a.changedAt),
+  });
+});
+
+// Get task summary and analytics
+const getTaskSummary = asyncHandler(async (req, res) => {
+  let filter = {};
+
+  // Apply role-based scoping for task summary
+  if (req.user.role === "employee") {
+    filter.assignedTo = req.user.id;
+  } else if (req.user.role === "manager") {
+    // Managers can see tasks they manage or tasks assigned to their team
+    const teamMembers = await User.find({
+      reportingManagers: { $in: [req.user.id] },
+    }).select("_id");
+    const teamIds = teamMembers.map((m) => m._id);
+    teamIds.push(req.user.id);
+
+    filter.$or = [
+      { reportingManager: req.user.id },
+      { assignedTo: { $in: teamIds } },
+    ];
+  } else if (req.user.role === "client") {
+    // Apply client-specific filtering
+    filter = buildClientScopeQuery(req.user, filter);
+    filter.$or = [
+      { approvalStatus: "approved" },
+      { createdByClient: true, assignedTo: req.user.id },
+    ];
+  }
+  // Admin sees all tasks (no additional filter)
+
+  // Get task counts by status
+  const totalTasks = await Task.countDocuments(filter);
+  const todoTasks = await Task.countDocuments({ ...filter, status: "todo" });
+  const inProgressTasks = await Task.countDocuments({
+    ...filter,
+    status: "in_progress",
+  });
+  const completedTasks = await Task.countDocuments({
+    ...filter,
+    status: "done",
+  });
+
+  // Get overdue tasks (past due date and not completed)
+  const currentDate = new Date();
+  const overdueTasks = await Task.countDocuments({
+    ...filter,
+    status: { $ne: "done" },
+    dueDate: { $lt: currentDate },
+  });
+
+  // Get tasks due this week
+  const weekFromNow = new Date();
+  weekFromNow.setDate(weekFromNow.getDate() + 7);
+  const tasksDueThisWeek = await Task.countDocuments({
+    ...filter,
+    status: { $ne: "done" },
+    dueDate: { $gte: currentDate, $lte: weekFromNow },
+  });
+
+  // Calculate completion rate
+  const completionRate =
+    totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0;
+
+  // Get task distribution by priority
+  const highPriorityTasks = await Task.countDocuments({
+    ...filter,
+    priority: "high",
+    status: { $ne: "done" },
+  });
+  const mediumPriorityTasks = await Task.countDocuments({
+    ...filter,
+    priority: "medium",
+    status: { $ne: "done" },
+  });
+  const lowPriorityTasks = await Task.countDocuments({
+    ...filter,
+    priority: "low",
+    status: { $ne: "done" },
+  });
+
+  // Get recent task activity (last 7 days)
+  const weekAgo = new Date();
+  weekAgo.setDate(weekAgo.getDate() - 7);
+  const recentlyCreated = await Task.countDocuments({
+    ...filter,
+    createdAt: { $gte: weekAgo },
+  });
+  const recentlyCompleted = await Task.countDocuments({
+    ...filter,
+    status: "done",
+    completedAt: { $gte: weekAgo },
+  });
+
+  res.json({
+    summary: {
+      totalTasks,
+      todoTasks,
+      inProgressTasks,
+      completedTasks,
+      overdueTasks,
+      tasksDueThisWeek,
+      completionRate: Math.round(completionRate * 100) / 100,
+    },
+    priority: {
+      high: highPriorityTasks,
+      medium: mediumPriorityTasks,
+      low: lowPriorityTasks,
+    },
+    activity: {
+      recentlyCreated,
+      recentlyCompleted,
+    },
+  });
+});
+
 // Get client dashboard data
 const getClientDashboard = asyncHandler(async (req, res) => {
   if (req.user.role !== "client") {
@@ -354,5 +564,7 @@ module.exports = {
   deleteTask,
   approveTask,
   getPendingTasks,
+  getTaskSummary,
+  getTaskHistory,
   getClientDashboard,
 };

@@ -10,6 +10,8 @@ const {
   deleteTask,
   approveTask,
   getPendingTasks,
+  getTaskSummary,
+  getTaskHistory,
   getClientDashboard,
 } = require("../controllers/tasks.controller");
 
@@ -17,6 +19,9 @@ router.use(authenticate);
 
 // Client dashboard endpoint
 router.get("/client/dashboard", allowRoles("client"), getClientDashboard);
+
+// Task summary and analytics endpoint
+router.get("/summary", getTaskSummary);
 
 // Pending tasks for approval
 router.get("/pending", allowRoles("manager+"), getPendingTasks);
@@ -36,6 +41,7 @@ router.post(
 
 router.get("/", listTasks);
 router.get("/:id", getTask);
+router.get("/:id/history", getTaskHistory);
 router.post(
   "/",
   allowRoles("client+"), // Allow clients to create tasks

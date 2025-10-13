@@ -348,7 +348,7 @@
     - Add proper error boundaries and fallback UI components
     - _Requirements: 8.1, 8.3, 8.4_
 
-  - [ ] 16.2 Address remaining system integration issues
+  - [x] 16.2 Address remaining system integration issues
     - Fix any remaining permission loading and caching issues
     - Resolve role switching functionality and permission refresh
     - Address any database connection and query optimization needs
@@ -385,9 +385,358 @@
     - Add responsive testing and validation for all page layouts and components
     - _Requirements: 8.3, 8.4, 8.5_
 
-- [ ] 17. Production readiness and final deployment
+- [x] 17. Client management enhancements and bug fixes
 
-  - [ ] 17.1 Complete production environment setup
+  - [x] 17.1 Implement client Start Date and Expiry Date management
+
+    - Add Start Date field to client creation and editing forms (required field)
+    - Enhance client model to require both Start Date and Expiry Date
+    - Update client listing to display both dates with proper formatting
+    - Add validation to ensure Start Date is before Expiry Date
+    - Create client plan status indicators based on date ranges
+    - _Requirements: 9.1, 9.5_
+
+  - [x] 17.2 Add client deletion confirmation and safety features
+
+    - Implement confirmation popup for client deletion with detailed warning message
+    - Add "Are you sure?" dialog with client details before deletion
+    - Prevent accidental client deletion with double confirmation
+    - Add audit logging for client deletion operations
+    - Implement soft delete option for client records
+    - _Requirements: 9.2_
+
+  - [x] 17.3 Enhance client filtering and reporting capabilities
+    - Replace Description filter with Plan filter in client management
+    - Add date range filters for Start Date and Expiry Date
+    - Implement monthly enquiry and onboarding report generation
+    - Add plan-based client reporting and analytics
+    - Create client lifecycle tracking and status reports
+    - _Requirements: 9.3, 9.4_
+
+- [x] 18. Task management improvements and drag-and-drop functionality
+
+  - [x] 18.1 Implement comprehensive task editing capabilities
+
+    - Add Edit Task button and modal for existing tasks
+    - Allow modification of task details, assignee, deadline, and status
+    - Implement task editing permissions based on user roles
+    - Add task change history and audit trail
+    - Create task editing validation and error handling
+    - _Requirements: 10.1, 10.4_
+
+  - [x] 18.2 Build drag-and-drop task management interface
+
+    - Implement drag-and-drop functionality between task status columns (To Do → In Progress → Completed)
+    - Add visual feedback during drag operations
+    - Maintain existing status buttons as alternative method
+    - Update task status automatically when dragged between columns
+    - Add drag-and-drop permissions validation
+    - _Requirements: 10.2, 10.5_
+
+  - [x] 18.3 Create task summary dashboard and analytics
+    - Add task summary display showing total, pending, and completed tasks
+    - Implement role-based task count filtering (All/Team/Self)
+    - Create task progress visualization and charts
+    - Add task completion rate tracking and reporting
+    - Implement task deadline monitoring and alerts
+    - _Requirements: 10.3_
+
+- [-] 19. Team management fixes and department organization
+
+  - [x] 19.1 Fix role assignment and reporting structure issues
+    - Fix "Reporting To" dropdown to only appear for Employee and Manager roles (not Admin)
+    - Enable multiple Managers/Admins selection in reporting dropdown
+    - Fix role assignment persistence to prevent automatic Employee assignment
+    - Ensure selected role during creation is maintained and saved correctly
+    - Add role assignment validation and error handling
+    - _Requirements: 11.1, 11.3, 11.4, 21.1_
+  - [x] 19.2 Implement department management within Team module
+  - Add department CRUD operations within Team Management page (not separate menu)
+  - Include predefined departments: Creative, SEO, Operations, Marketing, Support, Development
+  - Allow Admin to add new departments within Team Management interface
+  - Implement department assignment to team members
+  - Add department-based team filtering and organization
+  - _Requirements: 11.2_
+
+  - [x] 19.3 Enhance password management and security features
+    - Add initial password field when creating new team members
+    - Implement forced password change on first login
+    - Add Admin password reset functionality for all users
+    - Allow Employees and Managers to change their own passwords only
+    - Create password strength validation and security requirements
+    - _Requirements: 11.5, 21.1, 21.2, 21.3, 21.4, 21.5_
+
+- [x] 20. Calendar enhancements and functional improvements
+
+  - [x] 20.1 Implement calendar view options and navigation
+
+    - Add Grid View and List View toggle buttons
+    - Implement functional "Today" button that jumps to current date
+    - Create "Add Task" button that opens modal form for task creation
+    - Add view state persistence when switching between views
+    - Implement calendar navigation improvements and date selection
+    - _Requirements: 12.1, 12.2, 12.3, 12.5_
+
+  - [x] 20.2 Enhance calendar task display and color coding
+    - Add task color coding by status (To Do: blue, In Progress: orange, Completed: green)
+    - Implement role-based calendar data filtering
+    - Add task details popup when clicking calendar events
+    - Create calendar task editing functionality
+    - Implement calendar sync with task management system
+    - _Requirements: 12.4_
+
+- [x] 21. Attendance system enhancements and detailed tracking
+
+  - [x] 21.1 Create attendance data models and backend infrastructure
+
+    - Create Attendance model with check-in/check-out timestamps, working hours calculation, and status tracking
+    - Implement attendance controller with CRUD operations for attendance records
+    - Add attendance service for calculating working hours, late penalties, and attendance statistics
+    - Create attendance API endpoints for check-in, check-out, and attendance history
+    - Add attendance middleware for automatic tracking and validation
+    - _Requirements: 13.1, 13.2, 13.4_
+
+  - [x] 21.2 Build comprehensive attendance summary interface
+
+    - Display total working hours (daily and monthly) in attendance summary
+    - Show late attendance count, timely attendance count, and half-days
+    - Add complete login/logout history with detailed timestamps
+    - Implement "More Detail" link that redirects to Payout Summary
+    - Create attendance pattern analysis and reporting
+    - _Requirements: 13.1, 13.2, 13.3_
+
+  - [x] 21.3 Implement flexible attendance marking system
+
+    - Add Check-In/Check-Out buttons in header for easy access
+    - Support both automatic (login/logout) and manual attendance methods
+    - Implement attendance grace period configuration
+    - Add future scope for auto-logout after 5-10 minutes inactivity
+    - Create attendance validation and error handling
+    - _Requirements: 13.4, 13.7_
+
+  - [x] 21.4 Add attendance status visualization and alerts
+    - Implement color coding: Green (75%+), Yellow (50-75%), Red (<50%)
+    - Add attendance threshold monitoring and alerts
+    - Create attendance performance indicators and dashboards
+    - Implement attendance-based notifications and warnings
+    - Add attendance compliance reporting and analytics
+    - _Requirements: 13.5_
+
+- [-] 22. Leave management system implementation
+
+  - [-] 22.1 Create leave data models and backend infrastructure
+
+    - Create Leave model with leave type, dates, status, approval workflow, and reason tracking
+    - Implement leave controller with CRUD operations for leave requests and approvals
+    - Add leave service for calculating leave balances, deductions, and policy enforcement
+    - Create leave API endpoints for submission, approval, rejection, and history
+    - Add leave validation middleware and business logic
+    - _Requirements: 14.1, 14.2, 14.4_
+
+  - [ ] 22.2 Build leave request approval workflow
+
+    - Create leave request submission interface for employees
+    - Implement Manager/Admin leave approval and rejection functionality
+    - Add mandatory reason field for leave rejection
+    - Create leave request status tracking and notifications
+    - Implement leave request routing to appropriate managers
+    - _Requirements: 14.1, 14.2_
+
+  - [ ] 22.3 Create comprehensive leave management dashboard
+
+    - Display employees on leave, present employees, and pending requests
+    - Show leave summary with approval statistics
+    - Implement leave calendar and scheduling visualization
+    - Add leave balance tracking and management
+    - Create leave policy configuration and management
+    - _Requirements: 14.3_
+
+  - [ ] 22.4 Implement leave policy and payroll integration
+    - Configure leave deduction policies (approved: paid, unapproved: single deduction, no notice: double deduction)
+    - Integrate leave data with payroll calculations
+    - Add leave type management and configuration
+    - Implement leave approval workflow automation
+    - Create leave compliance reporting and analytics
+    - _Requirements: 14.4, 14.5_
+
+- [ ] 23. Enhanced payroll system with flexible calculations
+
+  - [ ] 23.1 Create payroll data models and backend infrastructure
+
+    - Create PayrollRecord model with earnings, deductions, tax calculations, and approval workflow
+    - Create PayrollConfig model for employee-specific payroll settings and calculation methods
+    - Implement payroll controller with calculation, approval, and reporting endpoints
+    - Add payroll service for complex calculations, tax processing, and policy enforcement
+    - Create payroll API endpoints for configuration, processing, and reporting
+    - _Requirements: 15.1, 15.2, 15.3_
+
+  - [ ] 23.2 Implement dual payroll calculation methods
+
+    - Create Summary Method interface for manual payroll entry
+    - Build Time Tracking Method for automatic calculation from attendance
+    - Add payroll method selection and configuration
+    - Implement payroll calculation validation and verification
+    - Create payroll processing workflow and approval system
+    - _Requirements: 15.1, 15.3_
+
+  - [ ] 23.3 Build flexible payroll parameter configuration
+
+    - Add late penalty configuration (per minute/hour/day rates)
+    - Implement overtime calculation with optional manager approval
+    - Configure tax deduction for salaries above 12000 (200 tax)
+    - Add leave deduction policy configuration (single/double deduction)
+    - Create payroll rule engine and calculation framework
+    - _Requirements: 15.2, 15.6, 15.7, 15.8_
+
+  - [ ] 23.4 Create payroll reporting and employee access
+    - Display only personal salary details for employees
+    - Create detailed payroll breakdown (earnings, deductions, net pay)
+    - Implement payroll history and tracking
+    - Add payroll export and reporting functionality
+    - Create payroll analytics and insights dashboard
+    - _Requirements: 15.4, 15.5_
+
+- [ ] 24. Reporting system enhancements and filtering
+
+  - [ ] 24.1 Create reporting data models and backend infrastructure
+
+    - Create Report model with report types, data sources, filters, and approval workflow
+    - Implement reports controller with generation, filtering, and export functionality
+    - Add reporting service for data aggregation, analysis, and automated report generation
+    - Create reporting API endpoints for configuration, generation, and distribution
+    - Add reporting middleware for data access control and permission validation
+    - _Requirements: 16.1, 16.2, 16.3_
+
+  - [ ] 24.2 Implement comprehensive report filtering capabilities
+
+    - Add filtering by Client Name, Employee Name, and Date Range
+    - Create advanced filter combinations and saved filter presets
+    - Implement report export functionality with multiple formats
+    - Add report scheduling and automated generation
+    - Create report sharing and distribution system
+    - _Requirements: 16.1, 16.5_
+
+  - [ ] 24.3 Build automatic task reporting and approval workflow
+
+    - Auto-update reports with task status changes (Pending, Completed, To Do)
+    - Allow employees to submit manual reports for additional tasks
+    - Implement Manager/Admin approval for manual reports with rejection reasons
+    - Display approved reports on appropriate dashboards based on user roles
+    - Create report approval workflow and notification system
+    - _Requirements: 16.2, 16.3, 16.4_
+
+- [ ] 25. Leads management system implementation
+
+  - [ ] 25.1 Create leads data models and backend infrastructure
+
+    - Create Lead model with contact information, status tracking, follow-up scheduling, and conversion tracking
+    - Implement leads controller with CRUD operations, status updates, and assignment functionality
+    - Add leads service for pipeline management, follow-up automation, and conversion analytics
+    - Create leads API endpoints for management, filtering, and reporting
+    - Add leads validation middleware and business logic
+    - _Requirements: 18.1, 18.2, 18.3_
+
+  - [ ] 25.2 Build comprehensive leads management interface
+
+    - Create leads listing page with filtering by status, assignee, and date range
+    - Implement lead creation and editing forms with contact information and assignment
+    - Add lead status progression workflow (New → Contacted → In Progress → Converted → Lost)
+    - Create follow-up scheduling and reminder functionality
+    - Build lead conversion tracking and client association
+    - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.5_
+
+  - [ ] 25.3 Implement leads analytics and reporting
+    - Create leads pipeline visualization and conversion funnel
+    - Add leads performance metrics and success rate tracking
+    - Implement lead source tracking and ROI analysis
+    - Create leads assignment and workload distribution reports
+    - Build automated lead nurturing and follow-up workflows
+    - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.5_
+
+- [ ] 26. Notification system optimization and WhatsApp integration
+
+  - [ ] 26.1 Restructure notification system architecture
+
+    - Remove Notifications from sidebar menu
+    - Implement notification bell icon in top navigation bar
+    - Create real-time notification system with live updates
+    - Add click-through to complete notification history
+    - Implement role-based notification filtering and permissions
+    - _Requirements: 17.1, 17.2, 17.3, 17.4, 23.1, 23.2_
+
+  - [ ] 26.2 Implement WhatsApp integration for task notifications
+
+    - Add WhatsApp Group update button for completed tasks
+    - Create Admin configuration interface for WhatsApp group links
+    - Implement WhatsApp notification sending functionality
+    - Add WhatsApp integration validation and error handling
+    - Create WhatsApp notification history and tracking
+    - _Requirements: 20.1, 20.2, 20.3, 20.4, 20.5_
+
+  - [ ] 26.3 Build comprehensive notification management
+    - Create notification preferences and settings for users
+    - Implement notification categories and priority levels
+    - Add notification delivery methods (in-app, email, WhatsApp)
+    - Create notification templates and customization options
+    - Build notification analytics and delivery tracking
+    - \_Requirements: 17.1, 17.2, 17.3, 17.4_r users
+    - Implement notification categories and priority levels
+    - Add notification search and filtering capabilities
+    - Create notification analytics and delivery tracking
+    - Implement notification cleanup and archival policies
+    - _Requirements: 17.5_
+
+- [ ] 26. Leads management system implementation
+
+  - [ ] 26.1 Create dedicated Leads Management module
+
+    - Build Leads Management page with comprehensive lead listing
+    - Add lead creation form with essential lead information capture
+    - Implement lead assignment to team members functionality
+    - Create lead status tracking (New, Contacted, In Progress, Converted, Lost)
+    - Add lead conversion to client functionality
+    - _Requirements: 18.1, 18.2, 18.3_
+
+  - [ ] 26.2 Implement lead follow-up and reminder system
+
+    - Add follow-up date scheduling and reminder functionality
+    - Create lead activity tracking and notes system
+    - Implement lead communication history and timeline
+    - Add lead follow-up notifications and alerts
+    - Create lead pipeline visualization and reporting
+    - _Requirements: 18.4_
+
+  - [ ] 26.3 Build lead filtering and analytics capabilities
+    - Add filtering by client, employee, status, and date range
+    - Create lead conversion tracking and analytics
+    - Implement lead source tracking and ROI analysis
+    - Add lead performance reporting and dashboards
+    - Create lead assignment optimization and recommendations
+    - _Requirements: 18.5_
+
+- [ ] 27. Dashboard enhancements and role-based data display
+
+  - [ ] 27.1 Implement comprehensive dashboard overview cards
+
+    - Create Total Clients, Active Tasks, Present Today, and Completed Tasks cards
+    - Add role-based data scoping (Admin: all data, Manager: team data, Employee: personal data)
+    - Implement real-time data updates and refresh functionality
+    - Add dashboard card customization and layout options
+    - Create dashboard performance metrics and KPI tracking
+    - _Requirements: 22.1, 22.5_
+
+  - [ ] 27.2 Build dashboard progress charts and visualizations
+
+    - Add Task Status progress charts (To Do, In Progress, Done)
+    - Create Recent Activity Feed with role-appropriate updates
+    - Implement Today's Attendance Summary display
+    - Add dashboard data export and reporting functionality
+    - Create dashboard analytics and insights visualization
+    - _Requirements: 22.2, 22.3, 22.4_
+
+- [ ] 28. Production readiness and final deployment
+
+  - [ ] 28.1 Complete production environment setup
 
     - Finalize database migration scripts and indexing strategies
     - Configure production security settings and environment variables
@@ -396,10 +745,39 @@
     - Implement health checks and system monitoring dashboards
     - _Requirements: 6.4, 7.1, 7.2_
 
-  - [ ] 17.2 Final testing and quality assurance
+  - [ ] 28.2 Final testing and quality assurance
     - Conduct final end-to-end testing across all user roles and scenarios
     - Perform security penetration testing for role-based access control
     - Execute performance testing under production-like load conditions
     - Validate all audit logging and compliance requirements
     - Complete user acceptance testing with stakeholders
     - _Requirements: 6.1, 7.1, 7.2, 7.3, 7.4, 7.5_
+
+- [ ] 27. Final system integration and comprehensive testing
+
+  - [ ] 27.1 Complete end-to-end system integration
+
+    - Integrate all new modules (attendance, leave, payroll, leads, notifications) with existing role-based access control
+    - Ensure consistent permission enforcement across all new features
+    - Validate data flow between attendance, leave, and payroll systems
+    - Test role-based data filtering and access control for all new modules
+    - Verify audit logging and security monitoring for all new operations
+    - _Requirements: 1.1, 2.1, 6.1, 7.1, 7.2_
+
+  - [ ] 27.2 Conduct comprehensive system testing
+
+    - Create test scenarios covering all user roles and permission combinations
+    - Test complete user workflows from attendance tracking to payroll processing
+    - Validate leave request approval workflows and payroll integration
+    - Test leads management pipeline and conversion tracking
+    - Verify notification system and WhatsApp integration functionality
+    - _Requirements: 7.3, 7.4, 7.5_
+
+  - [ ] 27.3 Performance optimization and production readiness
+
+    - Optimize database queries for new attendance, leave, and payroll data
+    - Implement caching strategies for frequently accessed reports and analytics
+    - Add monitoring and alerting for new system components
+    - Create backup and recovery procedures for new data models
+    - Prepare deployment scripts and documentation for production rollout
+    - _Requirements: 7.1, 7.2_

@@ -24,6 +24,7 @@ import { useAuth } from "../context/AuthContext";
 import { usePermissions } from "../hooks/usePermissions";
 import RoleSelector, { RoleSwitchingModal } from "./RoleSelector";
 import ClientNav from "./ClientNav";
+import AttendanceButtons from "./AttendanceButtons";
 
 // Enhanced navigation config with permission requirements and role-based styling
 const TABS = {
@@ -630,6 +631,13 @@ export default function TopNavbar({ onTabChange }) {
                   </div>
                 )}
               </div>
+            )}
+
+            {/* Attendance Buttons - Only for employees, managers, and admins */}
+            {(role === "employee" ||
+              role === "manager" ||
+              role === "admin") && (
+              <AttendanceButtons className="hidden sm:flex" />
             )}
 
             {/* Enhanced Role Selector */}

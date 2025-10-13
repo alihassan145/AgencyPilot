@@ -7,6 +7,11 @@ const {
   trackFailedLogin,
   checkAccountLockout,
 } = require("../middleware/securityMonitoring");
+const {
+  validatePasswordStrength,
+  generateSecurePassword,
+  checkPasswordHistory,
+} = require("../utils/passwordValidation");
 
 function signToken(user) {
   return jwt.sign(
@@ -115,11 +120,32 @@ const login = asyncHandler(async (req, res) => {
 
 const changePassword = asyncHandler(async (req, res) => {
   const { currentPassword, newPassword } = req.body;
+
+  // Validate password strength
+  const validation = validatePasswordStrength(newPassword);
+  if (!validation.isValid) {
+    return res.status(400).json({
+      message: "Password does not meet security requirements",
+      errors: validation.errors,
+      strength: validation.strength,
+    });
+  }
+
   const user = await User.findById(req.user.id).select("+password");
   if (!user) return res.status(404).json({ message: "User not found" });
+
   const ok = await user.comparePassword(currentPassword);
   if (!ok)
     return res.status(400).json({ message: "Current password incorrect" });
+
+  // Check password history (prevent reuse of current password)
+  const isReused = await checkPasswordHistory(user._id, newPassword);
+  if (isReused) {
+    return res.status(400).json({
+      message:
+        "Cannot reuse current password. Please choose a different password.",
+    });
+  }
 
   user.password = newPassword;
   user.mustChangePassword = false; // Clear force change flag if set
@@ -128,17 +154,52 @@ const changePassword = asyncHandler(async (req, res) => {
   // Log password change
   await AuditService.logPasswordChange(user._id, req);
 
-  res.json({ message: "Password updated" });
+  res.json({
+    message: "Password updated successfully",
+    strength: validation.strength,
+  });
 });
 
 const adminResetPassword = asyncHandler(async (req, res) => {
   try {
-    const { userId, newPassword } = req.body;
+    const { userId, newPassword, mustChangePassword = true } = req.body;
+
+    let passwordToSet = newPassword;
+    let generatedPassword = null;
+
+    // Generate secure password if not provided
+    if (!passwordToSet) {
+      passwordToSet = generateSecurePassword(12);
+      generatedPassword = passwordToSet;
+    } else {
+      // Validate provided password strength
+      const validation = validatePasswordStrength(passwordToSet);
+      if (!validation.isValid) {
+        return res.status(400).json({
+          message: "Password does not meet security requirements",
+          errors: validation.errors,
+          strength: validation.strength,
+        });
+      }
+    }
+
     const target = await User.findById(userId).select("+password");
     if (!target) return res.status(404).json({ message: "User not found" });
-    target.password = newPassword;
+
+    target.password = passwordToSet;
+    target.mustChangePassword = mustChangePassword;
     await target.save();
-    res.json({ message: "Password reset" });
+
+    // Log password reset
+    await AuditService.logPasswordReset(userId, req.user.id, req);
+
+    const response = { message: "Password reset successfully" };
+    if (generatedPassword) {
+      response.newPassword = generatedPassword;
+      response.note = "User must change password on next login";
+    }
+
+    res.json(response);
   } catch (error) {
     console.error("Error resetting password:", error);
     res
@@ -147,4 +208,85 @@ const adminResetPassword = asyncHandler(async (req, res) => {
   }
 });
 
-module.exports = { register, login, changePassword, adminResetPassword };
+/**
+ * Validate password strength without changing it
+ */
+const validatePassword = asyncHandler(async (req, res) => {
+  const { password } = req.body;
+
+  if (!password) {
+    return res.status(400).json({ message: "Password is required" });
+  }
+
+  const validation = validatePasswordStrength(password);
+
+  res.json({
+    isValid: validation.isValid,
+    errors: validation.errors,
+    strength: validation.strength,
+  });
+});
+
+/**
+ * Force password change for users with mustChangePassword flag
+ */
+const forcePasswordChange = asyncHandler(async (req, res) => {
+  const { currentPassword, newPassword } = req.body;
+
+  const user = await User.findById(req.user.id).select(
+    "+password +mustChangePassword"
+  );
+  if (!user) return res.status(404).json({ message: "User not found" });
+
+  // Verify this user actually needs to change password
+  if (!user.mustChangePassword) {
+    return res.status(400).json({ message: "Password change not required" });
+  }
+
+  // Validate current password
+  const ok = await user.comparePassword(currentPassword);
+  if (!ok) {
+    return res.status(400).json({ message: "Current password incorrect" });
+  }
+
+  // Validate new password strength
+  const validation = validatePasswordStrength(newPassword);
+  if (!validation.isValid) {
+    return res.status(400).json({
+      message: "Password does not meet security requirements",
+      errors: validation.errors,
+      strength: validation.strength,
+    });
+  }
+
+  // Check password history
+  const isReused = await checkPasswordHistory(user._id, newPassword);
+  if (isReused) {
+    return res.status(400).json({
+      message:
+        "Cannot reuse current password. Please choose a different password.",
+    });
+  }
+
+  // Update password and clear force change flag
+  user.password = newPassword;
+  user.mustChangePassword = false;
+  await user.save();
+
+  // Log forced password change
+  await AuditService.logPasswordChange(user._id, req, { forced: true });
+
+  res.json({
+    message: "Password changed successfully. You can now access the system.",
+    strength: validation.strength,
+  });
+});
+
+module.exports = {
+  register,
+  login,
+  changePassword,
+  adminResetPassword,
+  validatePassword,
+  forcePasswordChange,
+};

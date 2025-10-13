@@ -1,75 +1,289 @@
 const dayjs = require("dayjs");
 const { Attendance } = require("../models/Attendance");
-const { PayrollConfig } = require("../models/PayrollConfig");
+const attendanceService = require("../services/attendance.service");
 const { asyncHandler } = require("../utils/asyncHandler");
 
-function getOfficialTimes(config, date) {
-  const d = dayjs(date);
-  const [sh, sm] = (config.officialStart || "10:00").split(":").map(Number);
-  const [eh, em] = (config.officialEnd || "19:00").split(":").map(Number);
-  const start = d.hour(sh).minute(sm).second(0).millisecond(0).toDate();
-  const end = d.hour(eh).minute(em).second(0).millisecond(0).toDate();
-  return { start, end };
-}
-
+// Enhanced check-in with service integration
 const checkIn = asyncHandler(async (req, res) => {
-  const now = new Date();
-  const dateKey = dayjs(now).startOf("day").toDate();
-  const config = (await PayrollConfig.findOne()) || {};
-  const { start } = getOfficialTimes(config, now);
-  const graceMs = (config.graceMinutes || 15) * 60 * 1000;
-  const wasLate = now.getTime() > start.getTime() + graceMs;
-  const lateMs = Math.max(0, now.getTime() - (start.getTime() + graceMs));
-  const lateMinutes = Math.floor(lateMs / (1000 * 60));
+  const { timestamp, location } = req.body;
+  const checkInTime = timestamp ? new Date(timestamp) : new Date();
 
-  const attendance = await Attendance.findOneAndUpdate(
-    { user: req.user.id, date: dateKey },
-    { $setOnInsert: { checkIn: now, wasLate, lateMinutes } },
-    { new: true, upsert: true }
-  );
-  res.json(attendance);
+  try {
+    const attendance = await attendanceService.processCheckIn(
+      req.user.id,
+      checkInTime,
+      "manual",
+      location
+    );
+
+    res.json({
+      success: true,
+      message: "Checked in successfully",
+      data: attendance,
+    });
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message: error.message,
+    });
+  }
 });
 
+// Enhanced check-out with service integration
 const checkOut = asyncHandler(async (req, res) => {
-  const now = new Date();
-  const dateKey = dayjs(now).startOf("day").toDate();
-  const config = (await PayrollConfig.findOne()) || {};
-  const { end } = getOfficialTimes(config, now);
+  const { timestamp, location } = req.body;
+  const checkOutTime = timestamp ? new Date(timestamp) : new Date();
 
-  const attendance = await Attendance.findOne({
-    user: req.user.id,
-    date: dateKey,
-  });
-  if (!attendance || !attendance.checkIn)
-    return res.status(400).json({ message: "Not checked in" });
-  attendance.checkOut = now;
-  const totalHours =
-    (attendance.checkOut - attendance.checkIn) / (1000 * 60 * 60);
-  attendance.totalHours = Math.max(0, Number(totalHours.toFixed(2)));
-  attendance.leftEarly = now < end;
-  attendance.overtimeHours = Math.max(
-    0,
-    Number(((now - end) / (1000 * 60 * 60)).toFixed(2))
-  );
-  await attendance.save();
-  res.json(attendance);
+  try {
+    const attendance = await attendanceService.processCheckOut(
+      req.user.id,
+      checkOutTime,
+      "manual",
+      location
+    );
+
+    res.json({
+      success: true,
+      message: "Checked out successfully",
+      data: attendance,
+    });
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message: error.message,
+    });
+  }
 });
 
+// Enhanced attendance listing with better filtering
 const listAttendance = asyncHandler(async (req, res) => {
-  const { employee, from, to } = req.query;
-  const filter = {};
-  if (from || to)
-    filter.date = {
-      ...(from ? { $gte: new Date(from) } : {}),
-      ...(to ? { $lte: new Date(to) } : {}),
+  const { employee, from, to, limit = 50 } = req.query;
+  let targetUserId = req.user.id;
+
+  // Role-based access control
+  if (req.user.role === "admin" && employee) {
+    targetUserId = employee;
+  } else if (req.user.role === "manager") {
+    // Managers can view their team members' attendance
+    targetUserId = employee || req.user.id;
+  }
+
+  try {
+    const attendance = await attendanceService.getAttendanceHistory(
+      targetUserId,
+      from,
+      to,
+      parseInt(limit)
+    );
+
+    res.json({
+      success: true,
+      data: attendance,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+});
+
+// Get current attendance status
+const getCurrentStatus = asyncHandler(async (req, res) => {
+  const today = new Date();
+  const attendance = await attendanceService.getDailyAttendanceStats(
+    req.user.id,
+    today
+  );
+
+  res.json({
+    success: true,
+    data: attendance || {
+      status: "absent",
+      message: "Not checked in today",
+    },
+  });
+});
+
+// Get monthly attendance statistics
+const getMonthlyStats = asyncHandler(async (req, res) => {
+  const { year, month, employee } = req.query;
+  const currentYear = year ? parseInt(year) : new Date().getFullYear();
+  const currentMonth = month ? parseInt(month) : new Date().getMonth() + 1;
+
+  let targetUserId = req.user.id;
+  if ((req.user.role === "admin" || req.user.role === "manager") && employee) {
+    targetUserId = employee;
+  }
+
+  try {
+    const stats = await attendanceService.getMonthlyAttendanceStats(
+      targetUserId,
+      currentYear,
+      currentMonth
+    );
+
+    res.json({
+      success: true,
+      data: stats,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+});
+
+// Get team attendance stats (for managers)
+const getTeamStats = asyncHandler(async (req, res) => {
+  if (req.user.role !== "manager" && req.user.role !== "admin") {
+    return res.status(403).json({
+      success: false,
+      message: "Access denied. Manager or Admin role required.",
+    });
+  }
+
+  const { date } = req.query;
+  const targetDate = date ? new Date(date) : new Date();
+
+  try {
+    const stats = await attendanceService.getTeamAttendanceStats(
+      req.user.id,
+      targetDate
+    );
+
+    res.json({
+      success: true,
+      data: stats,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+});
+
+// Admin override attendance
+const markAttendanceOverride = asyncHandler(async (req, res) => {
+  if (req.user.role !== "admin") {
+    return res.status(403).json({
+      success: false,
+      message: "Access denied. Admin role required.",
+    });
+  }
+
+  const { userId, date, status, notes } = req.body;
+
+  if (!userId || !date || !status) {
+    return res.status(400).json({
+      success: false,
+      message: "User ID, date, and status are required",
+    });
+  }
+
+  try {
+    const attendance = await attendanceService.markAttendanceOverride(
+      req.user.id,
+      userId,
+      date,
+      status,
+      notes
+    );
+
+    res.json({
+      success: true,
+      message: "Attendance marked successfully",
+      data: attendance,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+});
+
+// Get attendance alerts
+const getAttendanceAlerts = asyncHandler(async (req, res) => {
+  if (req.user.role !== "admin" && req.user.role !== "manager") {
+    return res.status(403).json({
+      success: false,
+      message: "Access denied. Manager or Admin role required.",
+    });
+  }
+
+  try {
+    const userId = req.user.role === "manager" ? req.user.id : null;
+    const alerts = await attendanceService.getAttendanceAlerts(userId);
+
+    res.json({
+      success: true,
+      data: alerts,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+});
+
+// Add break time
+const addBreak = asyncHandler(async (req, res) => {
+  const { type = "other", startTime, endTime } = req.body;
+  const today = dayjs().startOf("day").toDate();
+
+  try {
+    const attendance = await Attendance.findOne({
+      user: req.user.id,
+      date: today,
+    });
+
+    if (!attendance) {
+      return res.status(400).json({
+        success: false,
+        message: "No attendance record found for today",
+      });
+    }
+
+    const breakRecord = {
+      startTime: startTime ? new Date(startTime) : new Date(),
+      endTime: endTime ? new Date(endTime) : null,
+      type,
     };
 
-  if (req.user.role === "employee") filter.user = req.user.id;
-  if (req.user.role === "manager") filter.user = employee || req.user.id; // simplistic team filter
-  if (req.user.role === "admin" && employee) filter.user = employee;
+    if (breakRecord.startTime && breakRecord.endTime) {
+      const duration =
+        (breakRecord.endTime - breakRecord.startTime) / (1000 * 60); // minutes
+      breakRecord.duration = duration;
+    }
 
-  const items = await Attendance.find(filter).populate("user");
-  res.json(items);
+    attendance.breaks.push(breakRecord);
+    await attendance.save();
+
+    res.json({
+      success: true,
+      message: "Break time added successfully",
+      data: attendance,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
 });
 
-module.exports = { checkIn, checkOut, listAttendance };
+module.exports = {
+  checkIn,
+  checkOut,
+  listAttendance,
+  getCurrentStatus,
+  getMonthlyStats,
+  getTeamStats,
+  markAttendanceOverride,
+  getAttendanceAlerts,
+  addBreak,
+};

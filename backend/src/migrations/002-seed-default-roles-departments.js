@@ -213,22 +213,22 @@ const migration = {
     // Default departments
     const defaultDepartments = [
       {
-        name: "Management",
-        description: "Executive and administrative management",
+        name: "Creative",
+        description: "Creative design and content development",
         isActive: true,
         createdAt: new Date(),
         updatedAt: new Date(),
       },
       {
-        name: "Development",
-        description: "Software development and engineering",
+        name: "SEO",
+        description: "Search engine optimization and digital marketing",
         isActive: true,
         createdAt: new Date(),
         updatedAt: new Date(),
       },
       {
-        name: "Design",
-        description: "UI/UX design and creative services",
+        name: "Operations",
+        description: "Operations and project management",
         isActive: true,
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -241,8 +241,15 @@ const migration = {
         updatedAt: new Date(),
       },
       {
-        name: "Operations",
-        description: "Operations and project management",
+        name: "Support",
+        description: "Customer support and client services",
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      {
+        name: "Development",
+        description: "Software development and engineering",
         isActive: true,
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -294,11 +301,12 @@ const migration = {
 
     // Remove default departments
     const defaultDeptNames = [
-      "Management",
-      "Development",
-      "Design",
-      "Marketing",
+      "Creative",
+      "SEO",
       "Operations",
+      "Marketing",
+      "Support",
+      "Development",
     ];
     for (const deptName of defaultDeptNames) {
       try {

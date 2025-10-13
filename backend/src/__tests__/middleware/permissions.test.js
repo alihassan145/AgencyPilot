@@ -331,7 +331,12 @@ describe("Permission Middleware", () => {
     it("should return available actions for a resource", async () => {
       const result = await getAvailableActions("admin", "tasks");
 
-      expect(result).toEqual(
+      // Check that the result contains the expected actions
+      const actionNames = result.map((action) =>
+        typeof action === "object" ? action.action : action
+      );
+
+      expect(actionNames).toEqual(
         expect.arrayContaining(["view", "add", "edit", "delete", "export"])
       );
     });
@@ -484,17 +489,18 @@ describe("Permission Middleware", () => {
       invalidatePermissionCache();
 
       expect(cacheService.invalidatePattern).toHaveBeenCalledWith(
-        "permissions:"
+        "permissions:*"
       );
     });
   });
 
   describe("Error handling", () => {
     it("should handle database errors gracefully in getUserPermissions", async () => {
-      // Mock database error
-      jest
-        .spyOn(Role, "findOne")
-        .mockRejectedValue(new Error("Database error"));
+      // Mock database error with proper chaining
+      const mockQuery = {
+        select: jest.fn().mockRejectedValue(new Error("Database error")),
+      };
+      jest.spyOn(Role, "findOne").mockReturnValue(mockQuery);
 
       const result = await getUserPermissions("employee");
 

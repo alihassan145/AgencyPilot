@@ -36,6 +36,24 @@ const taskSchema = new mongoose.Schema(
     // Project association for client isolation
     projectId: { type: String, trim: true }, // Simple project identifier
     projectName: { type: String, trim: true },
+    // Task change history and audit trail
+    changeHistory: [
+      {
+        field: { type: String, required: true },
+        oldValue: { type: mongoose.Schema.Types.Mixed },
+        newValue: { type: mongoose.Schema.Types.Mixed },
+        changedBy: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "User",
+          required: true,
+        },
+        changedAt: { type: Date, default: Date.now },
+        reason: { type: String, trim: true },
+      },
+    ],
+    // WhatsApp notification tracking
+    whatsappNotified: { type: Boolean, default: false },
+    whatsappNotifiedAt: { type: Date },
   },
   { timestamps: true }
 );

@@ -9,6 +9,10 @@ const {
 } = require("../middleware/permissions");
 const { cacheService } = require("../services/cache.service");
 const bcrypt = require("bcryptjs");
+const {
+  validatePasswordStrength,
+  generateSecurePassword,
+} = require("../utils/passwordValidation");
 
 const listUsers = asyncHandler(async (req, res) => {
   try {
@@ -35,6 +39,50 @@ const getMe = asyncHandler(async (req, res) => {
     res
       .status(500)
       .json({ message: "Failed to get user profile", error: error.message });
+  }
+});
+
+/**
+ * Update current user's profile (limited fields)
+ */
+const updateMe = asyncHandler(async (req, res) => {
+  try {
+    const { name, email } = req.body;
+    const userId = req.user.id;
+
+    // Only allow updating specific fields for self-service
+    const allowedUpdates = {};
+    if (name) allowedUpdates.name = name;
+    if (email) allowedUpdates.email = email;
+
+    // Check if email is already taken by another user
+    if (email) {
+      const existingUser = await User.findOne({
+        email,
+        _id: { $ne: userId },
+      });
+      if (existingUser) {
+        return res.status(400).json({
+          message: "Email is already in use by another user",
+        });
+      }
+    }
+
+    const updatedUser = await User.findByIdAndUpdate(userId, allowedUpdates, {
+      new: true,
+    })
+      .select("-password")
+      .populate("department reportingManagers client");
+
+    // Log profile update
+    await AuditService.logProfileUpdate(userId, allowedUpdates, req);
+
+    res.json(updatedUser);
+  } catch (error) {
+    console.error("Error updating user profile:", error);
+    res
+      .status(500)
+      .json({ message: "Failed to update profile", error: error.message });
   }
 });
 
@@ -102,7 +150,23 @@ const createUser = asyncHandler(async (req, res) => {
     }
 
     // Generate initial password or use provided one
-    const initialPassword = userData.password || generateInitialPassword();
+    let initialPassword = userData.password || userData.initialPassword;
+    let generatedPassword = null;
+
+    if (!initialPassword) {
+      initialPassword = generateSecurePassword(12);
+      generatedPassword = initialPassword;
+    } else {
+      // Validate provided password strength
+      const validation = validatePasswordStrength(initialPassword);
+      if (!validation.isValid) {
+        return res.status(400).json({
+          message: "Initial password does not meet security requirements",
+          errors: validation.errors,
+          strength: validation.strength,
+        });
+      }
+    }
 
     // Handle client projects for client users
     let clientProjects = [];
@@ -143,10 +207,17 @@ const createUser = asyncHandler(async (req, res) => {
       .select("-password")
       .populate("department reportingManagers client createdBy", "name email");
 
-    res.status(201).json({
+    const response = {
       ...user.toObject(),
-      initialPassword: userData.password ? undefined : initialPassword, // Only return generated password
-    });
+    };
+
+    // Only return generated password, not user-provided ones
+    if (generatedPassword) {
+      response.initialPassword = generatedPassword;
+      response.note = "User must change password on first login";
+    }
+
+    res.status(201).json(response);
   } catch (error) {
     console.error("Error creating user:", error);
     res.status(500).json({
@@ -319,21 +390,40 @@ const resetUserPassword = asyncHandler(async (req, res) => {
       return res.status(404).json({ message: "User not found" });
     }
 
-    // Generate password if not provided
-    const password = newPassword || generateInitialPassword();
+    let passwordToSet = newPassword;
+    let generatedPassword = null;
+
+    // Generate secure password if not provided
+    if (!passwordToSet) {
+      passwordToSet = generateSecurePassword(12);
+      generatedPassword = passwordToSet;
+    } else {
+      // Validate provided password strength
+      const validation = validatePasswordStrength(passwordToSet);
+      if (!validation.isValid) {
+        return res.status(400).json({
+          message: "Password does not meet security requirements",
+          errors: validation.errors,
+          strength: validation.strength,
+        });
+      }
+    }
 
     // Update user password
-    user.password = password;
+    user.password = passwordToSet;
     user.mustChangePassword = mustChangePassword;
     await user.save();
 
     // Log password reset
     await AuditService.logPasswordReset(id, req.user.id, req);
 
-    res.json({
-      message: "Password reset successfully",
-      ...(newPassword ? {} : { newPassword: password }), // Only return generated password
-    });
+    const response = { message: "Password reset successfully" };
+    if (generatedPassword) {
+      response.newPassword = generatedPassword;
+      response.note = "User must change password on next login";
+    }
+
+    res.json(response);
   } catch (error) {
     console.error("Error resetting password:", error);
     res
@@ -1291,6 +1381,7 @@ const getUserAnalytics = asyncHandler(async (req, res) => {
 module.exports = {
   listUsers,
   getMe,
+  updateMe,
   createUser,
   updateUser,
   deleteUser,

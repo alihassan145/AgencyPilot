@@ -39,6 +39,14 @@ function createApp() {
   // Add security monitoring middleware
   app.use(securityMonitoring);
 
+  // Add attendance tracking middleware for authenticated routes
+  const {
+    autoAttendanceTracking,
+    addAttendanceContext,
+  } = require("./middleware/attendanceTracking");
+  app.use("/api", addAttendanceContext);
+  app.use("/api", autoAttendanceTracking);
+
   app.use("/api", routes);
 
   app.use(notFoundHandler);
