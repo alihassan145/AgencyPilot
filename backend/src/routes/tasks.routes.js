@@ -13,6 +13,7 @@ const {
   getTaskSummary,
   getTaskHistory,
   getClientDashboard,
+  sendWhatsAppNotification,
 } = require("../controllers/tasks.controller");
 
 router.use(authenticate);
@@ -37,6 +38,15 @@ router.post(
   ],
   validate,
   approveTask
+);
+
+// WhatsApp notification endpoint for completed tasks
+router.post(
+  "/:id/whatsapp",
+  allowRoles("manager+"),
+  [param("id").isString().notEmpty()],
+  validate,
+  sendWhatsAppNotification
 );
 
 router.get("/", listTasks);

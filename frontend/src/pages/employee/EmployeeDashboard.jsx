@@ -1,186 +1,187 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { fetchTasks } from "../../store/tasksSlice";
-import { fetchAttendance } from "../../store/attendanceSlice";
-import { fetchNotifications } from "../../store/notificationsSlice";
+import {
+  fetchDashboardStats,
+  fetchRecentActivities,
+  refreshStats,
+} from "../../store/dashboardSlice";
 import { usePermissions } from "../../hooks/usePermissions";
+import DashboardOverviewCards from "../../components/DashboardOverviewCards";
+import DashboardProgressCharts from "../../components/DashboardProgressCharts";
+import DashboardRecentActivity from "../../components/DashboardRecentActivity";
+import DashboardAttendanceSummary from "../../components/DashboardAttendanceSummary";
 
 export default function EmployeeDashboard() {
   const dispatch = useDispatch();
-  const { items: tasks } = useSelector((s) => s.tasks);
-  const { items: attendance } = useSelector((s) => s.attendance);
-  const { items: notifications } = useSelector((s) => s.notifications);
+  const { stats, recentActivities, loading, activitiesLoading, lastUpdated } =
+    useSelector((s) => s.dashboard);
 
-  const { anyPerm } = usePermissions();
-  const canViewTasks = anyPerm([
-    "tasks-view-all",
-    "tasks-view-team",
-    "tasks-view-self",
-  ]);
-  const canViewAttendance = anyPerm([
-    "attendance-view-all",
-    "attendance-view-team",
-    "attendance-view-self",
-  ]);
-  const canViewNotifications = anyPerm([
-    "notifications-view-all",
-    "notifications-view-team",
-    "notifications-view-self",
+  const { anyPerm, getAccessLevel } = usePermissions();
+
+  const canViewDashboard = anyPerm([
+    "dashboard-view-all",
+    "dashboard-view-team",
+    "dashboard-view-self",
   ]);
 
+  // Get access levels for scope-based filtering
+  const dashboardScope = getAccessLevel("dashboard");
+
+  const [autoRefresh, setAutoRefresh] = useState(true);
+
+  // Initial data fetch
   useEffect(() => {
-    if (canViewTasks) dispatch(fetchTasks());
-    if (canViewAttendance) dispatch(fetchAttendance());
-    if (canViewNotifications) dispatch(fetchNotifications());
-  }, [dispatch, canViewTasks, canViewAttendance, canViewNotifications]);
+    if (canViewDashboard) {
+      dispatch(fetchDashboardStats());
+      dispatch(fetchRecentActivities(10));
+    }
+  }, [dispatch, canViewDashboard]);
 
-  const {
-    activeTasks,
-    completedTasks,
-    presentToday,
-    unreadNotifications,
-    nextTasks,
-  } = useMemo(() => {
-    const todayKey = new Date().toISOString().substring(0, 10);
+  // Auto-refresh every 5 minutes
+  useEffect(() => {
+    if (!autoRefresh || !canViewDashboard) return;
 
-    const taskItems = canViewTasks ? tasks : [];
-    const active = taskItems.filter((t) => t.status !== "done");
-    const completed = taskItems.filter((t) => t.status === "done");
+    const interval = setInterval(() => {
+      dispatch(fetchDashboardStats());
+      dispatch(fetchRecentActivities(10));
+    }, 5 * 60 * 1000); // 5 minutes
 
-    const attendanceItems = canViewAttendance ? attendance : [];
-    const present = attendanceItems.filter(
-      (a) =>
-        (a.date ? a.date.substring(0, 10) : null) === todayKey &&
-        Boolean(a.checkIn)
-    ).length;
+    return () => clearInterval(interval);
+  }, [dispatch, autoRefresh, canViewDashboard]);
 
-    const notificationItems = canViewNotifications ? notifications : [];
-    const unread = notificationItems.filter((n) => !n.read).length;
+  // Manual refresh handler
+  const handleRefresh = () => {
+    if (canViewDashboard) {
+      dispatch(refreshStats());
+      dispatch(fetchDashboardStats());
+      dispatch(fetchRecentActivities(10));
+    }
+  };
 
-    const upcoming = taskItems
-      .filter((t) => t.dueDate && t.status !== "done")
-      .sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate))
-      .slice(0, 5);
-
-    return {
-      activeTasks: active.length,
-      completedTasks: completed.length,
-      presentToday: present,
-      unreadNotifications: unread,
-      nextTasks: upcoming,
-    };
-  }, [tasks, attendance, notifications, canViewTasks, canViewAttendance, canViewNotifications]);
+  // Don't render if no dashboard permissions
+  if (!canViewDashboard) {
+    return (
+      <div className="max-w-4xl mx-auto p-8">
+        <div className="bg-white border rounded-xl p-6 text-center">
+          <div className="text-5xl mb-2">🔒</div>
+          <div className="text-lg font-semibold">Access Denied</div>
+          <div className="text-gray-600 mt-1">
+            You do not have permission to view the dashboard.
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="py-6 space-y-8 bg-gray-50 min-h-screen max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div>
-        <h1 className="text-3xl font-bold text-gray-800">Welcome!</h1>
-        <p className="text-gray-500 mt-1">Your personal overview.</p>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        {canViewTasks && (
-          <Card
-            title="My Active Tasks"
-            value={String(activeTasks)}
-            subtitle="In progress"
-            color="from-green-600 to-teal-600"
-            icon="📝"
-          />
-        )}
-        {canViewTasks && (
-          <Card
-            title="Completed"
-            value={String(completedTasks)}
-            subtitle="All time"
-            color="from-orange-600 to-amber-600"
-            icon="✔️"
-          />
-        )}
-        {canViewAttendance && (
-          <Card
-            title="Present Today"
-            value={String(presentToday)}
-            subtitle="Attendance"
-            color="from-blue-600 to-sky-600"
-            icon="🕒"
-          />
-        )}
-        {canViewNotifications && (
-          <Card
-            title="Unread Alerts"
-            value={String(unreadNotifications)}
-            subtitle="Notifications"
-            color="from-purple-600 to-indigo-600"
-            icon="🔔"
-          />
-        )}
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {canViewTasks && (
-          <div className="bg-white p-6 rounded-2xl shadow">
-            <h2 className="font-semibold text-lg text-gray-800 mb-4">Next Up</h2>
-            <ul className="space-y-3 text-sm text-gray-700">
-              {nextTasks.length === 0 && (
-                <li className="text-gray-500">No upcoming tasks</li>
-              )}
-              {nextTasks.map((t) => (
-                <li key={t._id} className="flex items-center justify-between">
-                  <div>
-                    <div className="text-gray-900 font-medium">{t.title}</div>
-                    <div className="text-gray-500 text-xs">
-                      Due {new Date(t.dueDate).toLocaleDateString()}
-                    </div>
-                  </div>
-                  <span className="px-2 py-1 rounded bg-gray-100 text-gray-700 text-xs">
-                    {t.status}
-                  </span>
-                </li>
-              ))}
-            </ul>
+    <div className="max-w-7xl mx-auto p-6 lg:p-8">
+      <div className="space-y-6 sm:space-y-8">
+        {/* Page Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+              Welcome back!
+            </h1>
+            <p className="text-gray-600 mt-1 text-base sm:text-lg">
+              Here's your personal overview and activity.
+            </p>
+            {lastUpdated && (
+              <p className="text-sm text-gray-500 mt-1">
+                Last updated: {new Date(lastUpdated).toLocaleTimeString()}
+              </p>
+            )}
           </div>
-        )}
-        {canViewNotifications && (
-          <div className="bg-white p-6 rounded-2xl shadow">
-            <h2 className="font-semibold text-lg text-gray-800 mb-4">
-              Recent Notifications
-            </h2>
-            <ul className="space-y-3 text-sm text-gray-700">
-              {notifications.slice(0, 5).map((n) => (
-                <li key={n._id} className="flex items-start justify-between">
-                  <div>
-                    <div className="text-sm text-gray-500">
-                      {new Date(n.createdAt).toLocaleString()}
-                    </div>
-                    <div className="font-semibold text-gray-900">{n.title}</div>
-                    <div className="text-sm text-gray-700">{n.message}</div>
-                  </div>
-                  {!n.read && (
-                    <span className="text-xs text-indigo-700 bg-indigo-100 px-2 py-1 rounded">
-                      New
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
 
-function Card({ title, value, subtitle, color, icon }) {
-  return (
-    <div
-      className={`p-4 rounded-2xl shadow text-white bg-gradient-to-br ${color}`}
-    >
-      <div className="text-sm font-medium">{title}</div>
-      <div className="text-3xl font-bold flex items-center justify-between mt-1">
-        {value} <span className="text-2xl">{icon}</span>
+          {/* Controls */}
+          <div className="flex items-center space-x-3">
+            {/* Auto-refresh toggle */}
+            <label className="flex items-center space-x-2 text-sm">
+              <input
+                type="checkbox"
+                checked={autoRefresh}
+                onChange={(e) => setAutoRefresh(e.target.checked)}
+                className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+              />
+              <span className="text-gray-700">Auto-refresh</span>
+            </label>
+
+            {/* Access Level Indicator */}
+            {dashboardScope && (
+              <span
+                className={`px-3 py-1 rounded-full text-xs font-medium ${
+                  dashboardScope === "all"
+                    ? "bg-green-100 text-green-700"
+                    : dashboardScope === "team"
+                    ? "bg-blue-100 text-blue-700"
+                    : "bg-yellow-100 text-yellow-700"
+                }`}
+              >
+                {dashboardScope.toUpperCase()} Access
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Overview Cards */}
+        <DashboardOverviewCards
+          stats={stats}
+          loading={loading}
+          onRefresh={handleRefresh}
+        />
+
+        {/* Main Content Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Left Column - Charts and Performance */}
+          <div className="lg:col-span-2 space-y-6">
+            <DashboardProgressCharts
+              stats={stats}
+              recentActivities={recentActivities}
+              loading={loading}
+            />
+          </div>
+
+          {/* Right Column - Activity and Attendance */}
+          <div className="space-y-6">
+            <DashboardRecentActivity
+              activities={recentActivities}
+              loading={activitiesLoading}
+              onRefresh={() => dispatch(fetchRecentActivities(10))}
+            />
+
+            <DashboardAttendanceSummary stats={stats} loading={loading} />
+          </div>
+        </div>
+
+        {/* Personal Tasks Summary */}
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+          <h3 className="text-lg font-semibold text-gray-900 mb-4">
+            My Tasks Summary
+          </h3>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="text-center p-4 bg-blue-50 rounded-lg">
+              <div className="text-2xl font-bold text-blue-600">
+                {stats.activeTasks || 0}
+              </div>
+              <div className="text-sm text-gray-500">Active Tasks</div>
+            </div>
+
+            <div className="text-center p-4 bg-green-50 rounded-lg">
+              <div className="text-2xl font-bold text-green-600">
+                {stats.completedTasks || 0}
+              </div>
+              <div className="text-sm text-gray-500">Completed Tasks</div>
+            </div>
+
+            <div className="text-center p-4 bg-purple-50 rounded-lg">
+              <div className="text-2xl font-bold text-purple-600">
+                {stats.taskCompletionRate || 0}%
+              </div>
+              <div className="text-sm text-gray-500">Completion Rate</div>
+            </div>
+          </div>
+        </div>
       </div>
-      <div className="text-xs opacity-80 mt-1">{subtitle}</div>
     </div>
   );
 }

@@ -7,6 +7,7 @@ const {
   warmUpCache,
 } = require("./middleware/permissions");
 const { cacheService } = require("./services/cache.service");
+const leadSchedulerService = require("./services/leadScheduler.service");
 
 const PORT = process.env.PORT || 5001;
 
@@ -26,6 +27,9 @@ async function start() {
         console.warn("Cache warm-up failed:", error.message);
       });
     }, 2000); // Wait 2 seconds after server start
+
+    // Start lead scheduler service
+    leadSchedulerService.start();
   } catch (error) {
     // eslint-disable-next-line no-console
     console.error("❌ Database connection failed:", error.message);
@@ -40,6 +44,7 @@ async function start() {
   // Graceful shutdown handling
   process.on("SIGTERM", async () => {
     console.log("SIGTERM received, shutting down gracefully");
+    leadSchedulerService.stop();
     await cacheService.close();
     server.close(() => {
       console.log("Server closed");
@@ -49,6 +54,7 @@ async function start() {
 
   process.on("SIGINT", async () => {
     console.log("SIGINT received, shutting down gracefully");
+    leadSchedulerService.stop();
     await cacheService.close();
     server.close(() => {
       console.log("Server closed");

@@ -133,3 +133,4 @@ export function AccessLevelGate({
 
   return hasRequiredLevel ? children : fallback;
 }
+export { ConditionalRender };

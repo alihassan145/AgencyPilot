@@ -97,6 +97,7 @@ const PERMISSIONS = {
     "payroll-add": true,
     "payroll-edit": true,
     "payroll-delete": true,
+    "payroll-approve": true,
     "payroll-export": true,
     "payroll-download": true,
     // Simplified frontend keys
@@ -218,6 +219,7 @@ const PERMISSIONS = {
     "payroll-add": true,
     "payroll-edit": true,
     "payroll-delete": false,
+    "payroll-approve": true,
     "payroll-export": true,
     "payroll-download": true,
     // Simplified frontend keys
@@ -339,6 +341,7 @@ const PERMISSIONS = {
     "payroll-add": false,
     "payroll-edit": false,
     "payroll-delete": false,
+    "payroll-approve": false,
     "payroll-export": false,
     "payroll-download": false,
     // Simplified frontend keys
@@ -450,6 +453,7 @@ const PERMISSIONS = {
     "payroll-add": false,
     "payroll-edit": false,
     "payroll-delete": false,
+    "payroll-approve": false,
     "payroll-export": false,
 
     // Reports permissions - self only (project-related)

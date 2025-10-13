@@ -8,6 +8,7 @@ import {
 } from "../../store/tasksSlice";
 import api from "../../api/client";
 import { usePermissions } from "../../hooks/usePermissions";
+import WhatsAppNotificationButton from "../../components/WhatsAppNotificationButton";
 import {
   DndContext,
   DragOverlay,
@@ -791,6 +792,25 @@ function DraggableTaskCard({
             )}
           </div>
         </div>
+
+        {/* WhatsApp notification button for completed tasks */}
+        {isCompleted && (
+          <div className="pt-2 border-t border-gray-100">
+            <WhatsAppNotificationButton
+              task={task}
+              onNotificationSent={(taskId, success, error) => {
+                if (success) {
+                  console.log(`WhatsApp notification sent for task ${taskId}`);
+                } else {
+                  console.error(
+                    `Failed to send WhatsApp notification for task ${taskId}:`,
+                    error
+                  );
+                }
+              }}
+            />
+          </div>
+        )}
       </div>
     </div>
   );

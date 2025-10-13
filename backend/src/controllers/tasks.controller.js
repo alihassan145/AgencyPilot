@@ -2,7 +2,7 @@ const { Task, APPROVAL_STATUS } = require("../models/Task");
 const { Client } = require("../models/Client");
 const { User } = require("../models/User");
 const { asyncHandler } = require("../utils/asyncHandler");
-const { sendTaskCompletedNotification } = require("../services/whatsapp");
+const { whatsAppService } = require("../services/whatsapp");
 const {
   buildClientScopeQuery,
   canAccessProjectData,
@@ -217,6 +217,17 @@ const updateTask = asyncHandler(async (req, res) => {
       originalValues
     );
 
+    // Trigger automatic report updates if status changed
+    if (pl.status && pl.status !== originalValues.status) {
+      const reportingService = require("../services/reporting.service");
+      await reportingService.updateTaskReports(
+        task._id,
+        originalValues.status,
+        pl.status,
+        req.user.id
+      );
+    }
+
     return res.json(updated);
   }
 
@@ -256,7 +267,18 @@ const updateTask = asyncHandler(async (req, res) => {
     const client = updated.client
       ? await Client.findById(updated.client)
       : null;
-    await sendTaskCompletedNotification({ task: updated, client });
+
+    // Send WhatsApp notification for task completion
+    try {
+      await whatsAppService.sendTaskCompletedNotification({
+        task: updated,
+        client,
+        user: req.user,
+      });
+    } catch (error) {
+      console.error("Error sending WhatsApp notification:", error);
+      // Don't fail the task update if WhatsApp fails
+    }
   }
 
   // Log comprehensive task update with change history
@@ -267,6 +289,17 @@ const updateTask = asyncHandler(async (req, res) => {
     req,
     originalValues
   );
+
+  // Trigger automatic report updates if status changed
+  if (payload.status && payload.status !== originalValues.status) {
+    const reportingService = require("../services/reporting.service");
+    await reportingService.updateTaskReports(
+      task._id,
+      originalValues.status,
+      payload.status,
+      req.user.id
+    );
+  }
 
   res.json(updated);
 });
@@ -556,6 +589,60 @@ const getClientDashboard = asyncHandler(async (req, res) => {
   });
 });
 
+// Send manual WhatsApp notification for completed task
+const sendWhatsAppNotification = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+
+  // Only managers and admins can send manual WhatsApp notifications
+  if (!["manager", "admin"].includes(req.user.role)) {
+    return res.status(403).json({ message: "Access denied" });
+  }
+
+  const task = await Task.findById(id).populate(
+    "assignedTo reportingManager client"
+  );
+  if (!task) {
+    return res.status(404).json({ message: "Task not found" });
+  }
+
+  // Only send notifications for completed tasks
+  if (task.status !== "done") {
+    return res.status(400).json({
+      message: "WhatsApp notifications can only be sent for completed tasks",
+    });
+  }
+
+  try {
+    const client = task.client ? await Client.findById(task.client) : null;
+
+    const result = await whatsAppService.sendTaskCompletedNotification({
+      task,
+      client,
+      user: req.user,
+    });
+
+    if (result.success) {
+      res.json({
+        success: true,
+        message: "WhatsApp notification sent successfully",
+      });
+    } else {
+      res.status(400).json({
+        success: false,
+        error: "Failed to send WhatsApp notification",
+        message: result.error,
+      });
+    }
+  } catch (error) {
+    console.error("Error sending manual WhatsApp notification:", error);
+    res.status(500).json({
+      success: false,
+      error: "Internal server error",
+      message: error.message,
+    });
+  }
+});
+
 module.exports = {
   createTask,
   listTasks,
@@ -567,4 +654,5 @@ module.exports = {
   getTaskSummary,
   getTaskHistory,
   getClientDashboard,
+  sendWhatsAppNotification,
 };

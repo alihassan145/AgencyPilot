@@ -26,6 +26,7 @@
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.17.1",
     "morgan": "^1.10.1",
+    "node-cron": "^4.2.1",
     "node-fetch": "^3.3.2",
     "redis": "^5.8.2",
     "swagger-jsdoc": "^6.2.8",

@@ -1,228 +1,453 @@
-import { useEffect, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import {
-  fetchLeads,
-  createLead,
-  updateLead,
-  deleteLead,
-} from "../../store/leadsSlice";
+import React, { useState, useEffect } from "react";
 import { usePermissions } from "../../hooks/usePermissions";
+import { ConditionalRender } from "../../components/ConditionalRender";
+import { LoadingStates } from "../../components/LoadingStates";
+import { StandardPageLayout } from "../../components/StandardPageLayout";
+import { StandardButton } from "../../components/StandardButton";
+import { ResponsiveTable } from "../../components/ResponsiveTable";
+import { PermissionButton } from "../../components/PermissionButton";
+import LeadForm from "../../components/LeadForm";
+import { LeadStatusBadge } from "../../components/LeadStatusBadge";
+import { LeadFilters } from "../../components/LeadFilters";
+import LeadConversionModal from "../../components/LeadConversionModal";
+import LeadNotesModal from "../../components/LeadNotesModal";
+import LeadsAnalyticsDashboard from "../../components/LeadsAnalyticsDashboard";
+import LeadFollowUpReminders from "../../components/LeadFollowUpReminders";
+import AdvancedLeadAnalytics from "../../components/AdvancedLeadAnalytics";
+import { apiClient } from "../../api/client";
 
-export default function AdminLeads() {
-  const dispatch = useDispatch();
-  const { items: leads, loading } = useSelector((s) => s.leads);
-  
-  // Get permissions for leads operations using generic hasPerm function
+const AdminLeads = () => {
   const { hasPerm } = usePermissions();
-  const canViewLeads = hasPerm('leads-view');
-  const canAddLeads = hasPerm('leads-add');
-  const canEditLeads = hasPerm('leads-edit');
-  const canDeleteLeads = hasPerm('leads-delete');
-  const canExportLeads = hasPerm('leads-export');
-
-  // States must be declared before any conditional return to keep Hooks order stable
-  const [showModal, setShowModal] = useState(false);
-  const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    company: "",
-    source: "Referral",
-    status: "new",
-    notes: "",
+  const [activeTab, setActiveTab] = useState("leads");
+  const [leads, setLeads] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [showForm, setShowForm] = useState(false);
+  const [editingLead, setEditingLead] = useState(null);
+  const [showConversionModal, setShowConversionModal] = useState(false);
+  const [showNotesModal, setShowNotesModal] = useState(false);
+  const [showFollowUpModal, setShowFollowUpModal] = useState(false);
+  const [showAdvancedAnalytics, setShowAdvancedAnalytics] = useState(false);
+  const [selectedLead, setSelectedLead] = useState(null);
+  const [pagination, setPagination] = useState({
+    page: 1,
+    limit: 10,
+    total: 0,
+    pages: 0,
   });
+  const [filters, setFilters] = useState({
+    status: "",
+    assignedTo: "",
+    source: "",
+    priority: "",
+    search: "",
+    startDate: "",
+    endDate: "",
+  });
+  const [sortBy, setSortBy] = useState("createdAt");
+  const [sortOrder, setSortOrder] = useState("desc");
+
+  // Fetch leads
+  const fetchLeads = async () => {
+    try {
+      setLoading(true);
+      const queryParams = new URLSearchParams({
+        page: pagination.page,
+        limit: pagination.limit,
+        sortBy,
+        sortOrder,
+        ...Object.fromEntries(Object.entries(filters).filter(([_, v]) => v)),
+      });
+
+      const response = await apiClient.get(`/leads?${queryParams}`);
+      setLeads(response.data.data);
+      setPagination(response.data.pagination);
+      setError(null);
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to fetch leads");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    if (!canViewLeads) return;
-    dispatch(fetchLeads());
-  }, [dispatch, canViewLeads]);
-
-  const resetForm = () => {
-    setForm({
-      name: "",
-      email: "",
-      phone: "",
-      company: "",
-      source: "Referral",
-      status: "new",
-      notes: "",
-    });
-    setEditing(null);
-  };
-
-  const openCreate = () => {
-    resetForm();
-    setShowModal(true);
-  };
-
-  const openEdit = (lead) => {
-    setEditing(lead);
-    setForm({ ...lead });
-    setShowModal(true);
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (editing) {
-      dispatch(updateLead({ id: editing._id, updates: form }));
-    } else {
-      dispatch(createLead(form));
+    if (hasPerm("leads-view")) {
+      fetchLeads();
     }
-    setShowModal(false);
+  }, [pagination.page, pagination.limit, filters, sortBy, sortOrder, hasPerm]);
+
+  // Handle lead creation/update
+  const handleSaveLead = async (leadData) => {
+    try {
+      if (editingLead) {
+        await apiClient.put(`/leads/${editingLead._id}`, leadData);
+      } else {
+        await apiClient.post("/leads", leadData);
+      }
+
+      setShowForm(false);
+      setEditingLead(null);
+      fetchLeads();
+    } catch (err) {
+      throw new Error(err.response?.data?.message || "Failed to save lead");
+    }
   };
 
-  const handleDelete = (id) => {
-    if (window.confirm("Delete this lead?")) dispatch(deleteLead(id));
+  // Handle lead deletion
+  const handleDeleteLead = async (leadId) => {
+    if (!window.confirm("Are you sure you want to delete this lead?")) {
+      return;
+    }
+
+    try {
+      await apiClient.delete(`/leads/${leadId}`);
+      fetchLeads();
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to delete lead");
+    }
   };
 
-  const input = (label, key, type = "text") => (
-    <div>
-      <label className="block text-sm text-gray-700 mb-1">{label}</label>
-      <input
-        type={type}
-        value={form[key] || ""}
-        onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-        className="w-full border rounded px-3 py-2"
-      />
-    </div>
-  );
+  // Handle status update
+  const handleStatusUpdate = async (leadId, newStatus, lostReason = null) => {
+    try {
+      const updateData = { status: newStatus };
+      if (lostReason) updateData.lostReason = lostReason;
 
-  // Conditional rendering AFTER all hooks are declared to comply with Rules of Hooks
-  if (!canViewLeads) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="text-6xl mb-4">🔒</div>
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">Access Denied</h1>
-          <p className="text-gray-600">You don't have permission to view leads management.</p>
+      await apiClient.put(`/leads/${leadId}`, updateData);
+      fetchLeads();
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to update lead status");
+    }
+  };
+
+  // Handle lead conversion
+  const handleConvertLead = async (leadId, clientData) => {
+    try {
+      await apiClient.post(`/leads/${leadId}/convert`, { clientData });
+      setShowConversionModal(false);
+      setSelectedLead(null);
+      fetchLeads();
+    } catch (err) {
+      throw new Error(err.response?.data?.message || "Failed to convert lead");
+    }
+  };
+
+  // Handle add note
+  const handleAddNote = async (leadId, content) => {
+    try {
+      await apiClient.post(`/leads/${leadId}/notes`, { content });
+      fetchLeads();
+    } catch (err) {
+      throw new Error(err.response?.data?.message || "Failed to add note");
+    }
+  };
+
+  // Table columns
+  const columns = [
+    {
+      key: "companyName",
+      label: "Company",
+      sortable: true,
+      render: (lead) => (
+        <div>
+          <div className="font-medium text-gray-900">{lead.companyName}</div>
+          <div className="text-sm text-gray-500">{lead.contactPerson}</div>
         </div>
-      </div>
+      ),
+    },
+    {
+      key: "email",
+      label: "Contact",
+      render: (lead) => (
+        <div>
+          <div className="text-sm text-gray-900">{lead.email}</div>
+          <div className="text-sm text-gray-500">{lead.phone}</div>
+        </div>
+      ),
+    },
+    {
+      key: "status",
+      label: "Status",
+      sortable: true,
+      render: (lead) => <LeadStatusBadge status={lead.status} />,
+    },
+    {
+      key: "source",
+      label: "Source",
+      sortable: true,
+      render: (lead) => (
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+          {lead.source?.replace("_", " ").toUpperCase()}
+        </span>
+      ),
+    },
+    {
+      key: "assignedTo",
+      label: "Assigned To",
+      render: (lead) => lead.assignedTo?.name || "Unassigned",
+    },
+    {
+      key: "estimatedValue",
+      label: "Value",
+      sortable: true,
+      render: (lead) =>
+        lead.estimatedValue ? `$${lead.estimatedValue.toLocaleString()}` : "-",
+    },
+    {
+      key: "followUpDate",
+      label: "Follow Up",
+      sortable: true,
+      render: (lead) => {
+        if (!lead.followUpDate) return "-";
+        const date = new Date(lead.followUpDate);
+        const isOverdue = date < new Date();
+        return (
+          <span
+            className={`text-sm ${
+              isOverdue ? "text-red-600 font-medium" : "text-gray-600"
+            }`}
+          >
+            {date.toLocaleDateString()}
+          </span>
+        );
+      },
+    },
+    {
+      key: "actions",
+      label: "Actions",
+      render: (lead) => (
+        <div className="flex space-x-2">
+          <PermissionButton
+            permission="leads-edit"
+            onClick={() => {
+              setEditingLead(lead);
+              setShowForm(true);
+            }}
+            size="sm"
+            variant="outline"
+          >
+            Edit
+          </PermissionButton>
+
+          <PermissionButton
+            permission="leads-edit"
+            onClick={() => {
+              setSelectedLead(lead);
+              setShowNotesModal(true);
+            }}
+            size="sm"
+            variant="outline"
+          >
+            Notes
+          </PermissionButton>
+
+          {lead.status !== "converted" && lead.status !== "lost" && (
+            <PermissionButton
+              permission="leads-edit"
+              onClick={() => {
+                setSelectedLead(lead);
+                setShowConversionModal(true);
+              }}
+              size="sm"
+              variant="success"
+            >
+              Convert
+            </PermissionButton>
+          )}
+
+          <PermissionButton
+            permission="leads-delete"
+            onClick={() => handleDeleteLead(lead._id)}
+            size="sm"
+            variant="danger"
+          >
+            Delete
+          </PermissionButton>
+        </div>
+      ),
+    },
+  ];
+
+  if (!hasPerm("leads-view")) {
+    return (
+      <StandardPageLayout title="Access Denied">
+        <div className="text-center py-12">
+          <p className="text-gray-500">
+            You don't have permission to view leads.
+          </p>
+        </div>
+      </StandardPageLayout>
     );
   }
 
   return (
-    <div className="p-6 space-y-4 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div className="flex items-center justify-between">
-        <h2 className="text-xl font-semibold">Leads</h2>
-        {canAddLeads && (
-          <button
-            onClick={openCreate}
-            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md"
-          >
-            + New Lead
-          </button>
+    <StandardPageLayout
+      title="Leads Management"
+      action={
+        activeTab === "leads" && (
+          <ConditionalRender permission="leads-add">
+            <StandardButton
+              onClick={() => {
+                setEditingLead(null);
+                setShowForm(true);
+              }}
+            >
+              Add Lead
+            </StandardButton>
+          </ConditionalRender>
+        )
+      }
+    >
+      {error && (
+        <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
+          {error}
+        </div>
+      )}
+
+      {/* Tab Navigation */}
+      <div className="mb-6">
+        <div className="border-b border-gray-200">
+          <nav className="-mb-px flex space-x-8">
+            <button
+              onClick={() => setActiveTab("leads")}
+              className={`py-2 px-1 border-b-2 font-medium text-sm ${
+                activeTab === "leads"
+                  ? "border-blue-500 text-blue-600"
+                  : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+              }`}
+            >
+              Leads List
+            </button>
+            <button
+              onClick={() => setActiveTab("analytics")}
+              className={`py-2 px-1 border-b-2 font-medium text-sm ${
+                activeTab === "analytics"
+                  ? "border-blue-500 text-blue-600"
+                  : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+              }`}
+            >
+              Analytics & Reports
+            </button>
+          </nav>
+        </div>
+
+        {/* Quick Actions */}
+        {activeTab === "leads" && (
+          <div className="mt-4 flex space-x-3">
+            <StandardButton
+              variant="outline"
+              size="sm"
+              onClick={() => setShowFollowUpModal(true)}
+            >
+              Follow-up Reminders
+            </StandardButton>
+            <StandardButton
+              variant="outline"
+              size="sm"
+              onClick={() => setShowAdvancedAnalytics(true)}
+            >
+              Advanced Analytics
+            </StandardButton>
+          </div>
         )}
       </div>
 
-      <div className="bg-white rounded-lg shadow overflow-auto">
-        <table className="w-full text-left border-separate border-spacing-y-2">
-          <thead className="bg-gray-50 text-gray-500 text-sm">
-            <tr>
-              <th className="pl-4 py-3">Name</th>
-              <th className="py-3">Email</th>
-              <th className="py-3">Phone</th>
-              <th className="py-3">Company</th>
-              <th className="py-3">Status</th>
-              <th className="py-3">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading && (
-              <tr>
-                <td colSpan={6} className="text-center p-4 text-gray-500">
-                  Loading...
-                </td>
-              </tr>
-            )}
-            {!loading && leads.length === 0 && (
-              <tr>
-                <td colSpan={6} className="text-center p-4 text-gray-500">
-                  No leads found
-                </td>
-              </tr>
-            )}
-            {!loading &&
-              leads.map((l) => (
-                <tr key={l._id} className="bg-white rounded-lg shadow-sm">
-                  <td className="pl-4 py-3 font-medium text-gray-900">
-                    {l.name}
-                  </td>
-                  <td className="py-3">{l.email}</td>
-                  <td className="py-3">{l.phone}</td>
-                  <td className="py-3">{l.company}</td>
-                  <td className="py-3 capitalize">{l.status}</td>
-                  <td className="py-3 space-x-2">
-                    {canEditLeads && (
-                      <button
-                        onClick={() => openEdit(l)}
-                        className="text-blue-600 hover:text-blue-800 hover:bg-blue-50 px-2 py-1 rounded text-sm font-medium transition-colors"
-                      >
-                        ✏️ Edit
-                      </button>
-                    )}
-                    {canDeleteLeads && (
-                      <button
-                        onClick={() => handleDelete(l._id)}
-                        className="text-red-600 hover:text-red-800 hover:bg-red-50 px-2 py-1 rounded text-sm font-medium transition-colors"
-                      >
-                        🗑️ Delete
-                      </button>
-                    )}
-                    {!canEditLeads && !canDeleteLeads && (
-                      <span className="text-gray-400 text-sm">View Only</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-          </tbody>
-        </table>
-      </div>
+      {/* Tab Content */}
+      {activeTab === "leads" ? (
+        <>
+          {/* Filters */}
+          <LeadFilters
+            filters={filters}
+            onFiltersChange={setFilters}
+            onClearFilters={() =>
+              setFilters({
+                status: "",
+                assignedTo: "",
+                source: "",
+                priority: "",
+                search: "",
+                startDate: "",
+                endDate: "",
+              })
+            }
+          />
 
-      {showModal && (
-        <div className="fixed inset-0 bg-black/30 flex items-center justify-center p-4 z-50">
-          <form
-            onSubmit={handleSubmit}
-            className="bg-white w-full max-w-lg p-6 rounded-xl shadow space-y-4 max-h-[90vh] overflow-y-auto"
-          >
-            <h3 className="text-lg font-semibold">
-              {editing ? "Edit Lead" : "New Lead"}
-            </h3>
-            {input("Name", "name")}
-            {input("Email", "email")}
-            {input("Phone", "phone")}
-            {input("Company", "company")}
-            {input("Source", "source")}
-            {input("Status", "status")}
-            <div>
-              <label className="block text-sm text-gray-700 mb-1">Notes</label>
-              <textarea
-                value={form.notes || ""}
-                onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                className="w-full border rounded px-3 py-2"
-              />
-            </div>
-            <div className="flex flex-wrap justify-end space-x-2 space-y-2 sm:space-y-0 pt-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowModal(false);
-                  resetForm();
-                }}
-                className="px-4 py-2 rounded-md border w-full sm:w-auto"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="px-4 py-2 bg-blue-600 text-white rounded-md w-full sm:w-auto"
-              >
-                {editing ? "Update" : "Create"}
-              </button>
-            </div>
-          </form>
-        </div>
+          {/* Leads Table */}
+          {loading ? (
+            <LoadingStates.Table />
+          ) : (
+            <ResponsiveTable
+              data={leads}
+              columns={columns}
+              sortBy={sortBy}
+              sortOrder={sortOrder}
+              onSort={(column, order) => {
+                setSortBy(column);
+                setSortOrder(order);
+              }}
+              pagination={pagination}
+              onPageChange={(page) =>
+                setPagination((prev) => ({ ...prev, page }))
+              }
+              onLimitChange={(limit) =>
+                setPagination((prev) => ({ ...prev, limit, page: 1 }))
+              }
+            />
+          )}
+        </>
+      ) : (
+        <LeadsAnalyticsDashboard />
       )}
-    </div>
+
+      {/* Lead Form Modal */}
+      {showForm && (
+        <LeadForm
+          lead={editingLead}
+          onSave={handleSaveLead}
+          onCancel={() => {
+            setShowForm(false);
+            setEditingLead(null);
+          }}
+        />
+      )}
+
+      {/* Lead Conversion Modal */}
+      {showConversionModal && selectedLead && (
+        <LeadConversionModal
+          lead={selectedLead}
+          onConvert={handleConvertLead}
+          onCancel={() => {
+            setShowConversionModal(false);
+            setSelectedLead(null);
+          }}
+        />
+      )}
+
+      {/* Lead Notes Modal */}
+      {showNotesModal && selectedLead && (
+        <LeadNotesModal
+          lead={selectedLead}
+          onAddNote={handleAddNote}
+          onClose={() => {
+            setShowNotesModal(false);
+            setSelectedLead(null);
+          }}
+        />
+      )}
+
+      {/* Follow-up Reminders Modal */}
+      {showFollowUpModal && (
+        <LeadFollowUpReminders onClose={() => setShowFollowUpModal(false)} />
+      )}
+
+      {/* Advanced Analytics Modal */}
+      {showAdvancedAnalytics && (
+        <AdvancedLeadAnalytics
+          onClose={() => setShowAdvancedAnalytics(false)}
+        />
+      )}
+    </StandardPageLayout>
   );
-}
+};
+
+export default AdminLeads;

@@ -3,9 +3,14 @@ import api from "../api/client";
 
 export const fetchNotifications = createAsyncThunk(
   "notifications/fetchAll",
-  async () => {
-    const { data } = await api.get("/notifications");
-    return data || [];
+  async (params = {}) => {
+    const queryParams = new URLSearchParams({
+      limit: params.limit || 50,
+      page: params.page || 1,
+      ...params,
+    });
+    const { data } = await api.get(`/notifications?${queryParams}`);
+    return data || { items: [], pagination: {} };
   }
 );
 
@@ -53,7 +58,7 @@ export const exportNotifications = createAsyncThunk(
   "notifications/export",
   async () => {
     const response = await api.get("/notifications/export", {
-      responseType: 'blob'
+      responseType: "blob",
     });
     return response.data;
   }
@@ -61,8 +66,54 @@ export const exportNotifications = createAsyncThunk(
 
 const notificationsSlice = createSlice({
   name: "notifications",
-  initialState: { items: [], loading: false, error: null, exporting: false },
-  reducers: {},
+  initialState: {
+    items: [],
+    loading: false,
+    error: null,
+    exporting: false,
+    pagination: { page: 1, limit: 50, total: 0, pages: 0 },
+    lastFetch: null,
+    unreadCount: 0,
+  },
+  reducers: {
+    // Add real-time notification
+    addRealTimeNotification: (state, action) => {
+      state.items.unshift(action.payload);
+      if (!action.payload.read) {
+        state.unreadCount += 1;
+      }
+    },
+    // Update notification in real-time
+    updateRealTimeNotification: (state, action) => {
+      const index = state.items.findIndex((n) => n._id === action.payload._id);
+      if (index !== -1) {
+        const wasUnread = !state.items[index].read;
+        const isUnread = !action.payload.read;
+        state.items[index] = action.payload;
+
+        // Update unread count
+        if (wasUnread && !isUnread) {
+          state.unreadCount = Math.max(0, state.unreadCount - 1);
+        } else if (!wasUnread && isUnread) {
+          state.unreadCount += 1;
+        }
+      }
+    },
+    // Remove notification in real-time
+    removeRealTimeNotification: (state, action) => {
+      const index = state.items.findIndex((n) => n._id === action.payload);
+      if (index !== -1) {
+        if (!state.items[index].read) {
+          state.unreadCount = Math.max(0, state.unreadCount - 1);
+        }
+        state.items.splice(index, 1);
+      }
+    },
+    // Clear error
+    clearError: (state) => {
+      state.error = null;
+    },
+  },
   extraReducers: (builder) => {
     builder
       .addCase(fetchNotifications.pending, (state) => {
@@ -71,7 +122,12 @@ const notificationsSlice = createSlice({
       })
       .addCase(fetchNotifications.fulfilled, (state, action) => {
         state.loading = false;
-        state.items = action.payload;
+        state.items = action.payload.items || action.payload;
+        state.pagination = action.payload.pagination || state.pagination;
+        state.lastFetch = Date.now();
+        state.unreadCount = (action.payload.items || action.payload).filter(
+          (n) => !n.read
+        ).length;
       })
       .addCase(fetchNotifications.rejected, (state, action) => {
         state.loading = false;
@@ -79,6 +135,7 @@ const notificationsSlice = createSlice({
       })
       .addCase(markAllRead.fulfilled, (state) => {
         state.items = state.items.map((n) => ({ ...n, read: true }));
+        state.unreadCount = 0;
       })
       .addCase(markSingleRead.fulfilled, (state, action) => {
         state.items = state.items.map((n) =>

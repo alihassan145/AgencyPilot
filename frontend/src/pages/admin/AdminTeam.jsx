@@ -479,6 +479,22 @@ export default function AdminTeam() {
       : "?";
   };
 
+  const hasMinLength = form.initialPassword.length >= 8;
+  const hasUpper = /[A-Z]/.test(form.initialPassword);
+  const hasLower = /[a-z]/.test(form.initialPassword);
+  const hasNumber = /\d/.test(form.initialPassword);
+  const hasSpecial = /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(
+    form.initialPassword
+  );
+
+  const filteredCount = teamMembers.filter(
+    (member) => member.department && member.department._id === departmentFilter
+  ).length;
+  const visibleMembers = teamMembers.filter(
+    (member) =>
+      !departmentFilter ||
+      (member.department && member.department._id === departmentFilter)
+  );
   return (
     <div className="p-8 space-y-6 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       {/* Header Section */}
@@ -588,12 +604,9 @@ export default function AdminTeam() {
                   </div>
                 )}
                 <div className="text-sm text-gray-500">
-                  {departmentFilter 
-                    ? `${teamMembers.filter(member => 
-                        member.department && member.department._id === departmentFilter
-                      ).length} members in selected department`
-                    : `${teamMembers.length} total members`
-                  }
+                  {departmentFilter
+                    ? `${filteredCount} members in selected department`
+                    : `${teamMembers.length} total members`}
                 </div>
               </div>
             </div>
@@ -612,7 +625,7 @@ export default function AdminTeam() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
-                {loading ? (
+                {loading && (
                   <tr>
                     <td
                       colSpan="6"
@@ -621,12 +634,8 @@ export default function AdminTeam() {
                       Loading team members...
                     </td>
                   </tr>
-                ) : teamMembers.filter(
-                    (member) =>
-                      !departmentFilter ||
-                      (member.department &&
-                        member.department._id === departmentFilter)
-                  ).length === 0 ? (
+                )}
+                {!loading && visibleMembers.length === 0 && (
                   <tr>
                     <td
                       colSpan="6"
@@ -637,431 +646,115 @@ export default function AdminTeam() {
                         : "No team members found. Add your first team member to get started."}
                     </td>
                   </tr>
-                ) : (
-                  teamMembers
-                    .filter(
-                      (member) =>
-                        !departmentFilter ||
-                        (member.department &&
-                          member.department._id === departmentFilter)
-                    )
-                    .map((member) => (
-                      <tr
-                        key={member._id || member.id}
-                        className="hover:bg-gray-50 transition-colors"
-                      >
-                        {/* Employee Column */}
-                        <td className="px-6 py-4">
-                          <div className="flex items-center space-x-3">
-                            <div className="w-10 h-10 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center text-white font-bold text-sm">
-                              {getInitials(member.name)}
-                            </div>
-                            <div>
-                              <div className="font-semibold text-gray-900">
-                                {member.name || "N/A"}
-                              </div>
-                              <div className="text-sm text-gray-500">
-                                {member.email || "N/A"}
-                              </div>
-                            </div>
-                          </div>
-                        </td>
-
-                        {/* Department Column */}
-                        <td className="px-6 py-4">
-                          {member.department?.name ? (
-                            <span className={`px-3 py-1 rounded-full text-xs font-medium ${getDepartmentColor(member.department.name)}`}>
-                              {member.department.name}
-                            </span>
-                          ) : (
-                            <span className="text-gray-500 italic">No department</span>
-                          )}
-                        </td>
-
-                        {/* Access Level Column */}
-                        <td className="px-6 py-4">
-                          <span
-                            className={`${getRoleColor(
-                              member.role
-                            )} px-3 py-1 rounded-full text-xs font-medium`}
-                          >
-                            {member.role || "employee"}
-                          </span>
-                        </td>
-
-                        {/* Reporting To Column */}
-                        <td className="px-6 py-4">
-                          <span className="text-gray-900">
-                            {member.reportingManagers &&
-                            member.reportingManagers.length > 0
-                              ? typeof member.reportingManagers[0] === "object"
-                                ? member.reportingManagers[0].name
-                                : "Manager ID: " + member.reportingManagers[0]
-                              : "No manager"}
-                          </span>
-                        </td>
-
-                        {/* Status Column */}
-                        <td className="px-6 py-4">
-                          <span
-                            className={`${getStatusColor(
-                              member.isActive ? "Active" : "Inactive"
-                            )} px-3 py-1 rounded-full text-xs font-medium`}
-                          >
-                            {member.isActive ? "Active" : "Inactive"}
-                          </span>
-                        </td>
-
-                        {/* Actions Column */}
-                        <td className="px-6 py-4">
-                          <div className="flex items-center space-x-3">
-                            {canEditTeam && (
-                              <button
-                                onClick={() => handleEdit(member)}
-                                className="text-blue-600 hover:text-blue-800 hover:bg-blue-50 px-2 py-1 rounded text-sm font-medium transition-colors flex items-center space-x-1"
-                              >
-                                <span>✏️</span>
-                                <span>Edit</span>
-                              </button>
-                            )}
-                            {canEditTeam && (
-                              <button
-                                onClick={() =>
-                                  handleReset(member._id || member.id)
-                                }
-                                className="text-yellow-600 hover:text-yellow-800 hover:bg-yellow-50 px-2 py-1 rounded text-sm font-medium transition-colors flex items-center space-x-1"
-                              >
-                                <span>🔑</span>
-                                <span>Reset</span>
-                              </button>
-                            )}
-                            {canDeleteTeam && (
-                              <button
-                                onClick={() =>
-                                  handleDelete(member._id || member.id)
-                                }
-                                className="text-red-600 hover:text-red-800 hover:bg-red-50 px-2 py-1 rounded text-sm font-medium transition-colors flex items-center space-x-1"
-                              >
-                                <span>🗑️</span>
-                                <span>Delete</span>
-                              </button>
-                            )}
-                            {!canEditTeam && !canDeleteTeam && (
-                              <span className="text-gray-500 text-sm italic">
-                                View Only
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))
                 )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* Departments Section */}
-      {activeTab === "departments" && (
-        <div className="space-y-6">
-          {/* Department Statistics */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div className="bg-white rounded-lg shadow p-6">
-              <div className="flex items-center">
-                <div className="flex-shrink-0">
-                  <div className="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center">
-                    <span className="text-white font-bold text-sm">📊</span>
-                  </div>
-                </div>
-                <div className="ml-4">
-                  <p className="text-sm font-medium text-gray-500">Total Departments</p>
-                  <p className="text-2xl font-semibold text-gray-900">{departments.length}</p>
-                </div>
-              </div>
-            </div>
-            
-            <div className="bg-white rounded-lg shadow p-6">
-              <div className="flex items-center">
-                <div className="flex-shrink-0">
-                  <div className="w-8 h-8 bg-green-500 rounded-lg flex items-center justify-center">
-                    <span className="text-white font-bold text-sm">👥</span>
-                  </div>
-                </div>
-                <div className="ml-4">
-                  <p className="text-sm font-medium text-gray-500">Total Members</p>
-                  <p className="text-2xl font-semibold text-gray-900">
-                    {departments.reduce((sum, dept) => sum + (dept.userCount || 0), 0)}
-                  </p>
-                </div>
-              </div>
-            </div>
-            
-            <div className="bg-white rounded-lg shadow p-6">
-              <div className="flex items-center">
-                <div className="flex-shrink-0">
-                  <div className="w-8 h-8 bg-purple-500 rounded-lg flex items-center justify-center">
-                    <span className="text-white font-bold text-sm">👨‍💼</span>
-                  </div>
-                </div>
-                <div className="ml-4">
-                  <p className="text-sm font-medium text-gray-500">With Managers</p>
-                  <p className="text-2xl font-semibold text-gray-900">
-                    {departments.filter(dept => dept.manager).length}
-                  </p>
-                </div>
-              </div>
-            </div>
-            
-            <div className="bg-white rounded-lg shadow p-6">
-              <div className="flex items-center">
-                <div className="flex-shrink-0">
-                  <div className="w-8 h-8 bg-orange-500 rounded-lg flex items-center justify-center">
-                    <span className="text-white font-bold text-sm">⚠️</span>
-                  </div>
-                </div>
-                <div className="ml-4">
-                  <p className="text-sm font-medium text-gray-500">Unassigned</p>
-                  <p className="text-2xl font-semibold text-gray-900">
-                    {teamMembers.filter(member => !member.department).length}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Unassigned Members Alert */}
-          {teamMembers.filter(member => !member.department).length > 0 && (
-            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center">
-                  <div className="flex-shrink-0">
-                    <span className="text-yellow-600">⚠️</span>
-                  </div>
-                  <div className="ml-3">
-                    <h3 className="text-sm font-medium text-yellow-800">
-                      Unassigned Team Members
-                    </h3>
-                    <p className="text-sm text-yellow-700">
-                      {teamMembers.filter(member => !member.department).length} team members are not assigned to any department.
-                    </p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => setActiveTab("members")}
-                  className="text-sm bg-yellow-100 hover:bg-yellow-200 text-yellow-800 px-3 py-1 rounded-md transition-colors"
-                >
-                  View Members
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Quick Department Overview */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
-            {departments.slice(0, 6).map((department) => (
-              <div key={department._id} className="bg-white rounded-lg shadow p-4 hover:shadow-md transition-shadow">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center space-x-2">
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-r from-blue-500 to-indigo-500 flex items-center justify-center text-white font-bold text-xs">
-                      {department.name.charAt(0).toUpperCase()}
-                    </div>
-                    <h3 className="font-medium text-gray-900">{department.name}</h3>
-                  </div>
-                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${getDepartmentColor(department.name)}`}>
-                    {["Creative", "SEO", "Operations", "Marketing", "Support", "Development"].includes(department.name) 
-                      ? "Core" 
-                      : "Custom"
-                    }
-                  </span>
-                </div>
-                <div className="text-sm text-gray-600 mb-3">
-                  {department.description || "No description"}
-                </div>
-                <div className="flex items-center justify-between">
-                  <div className="text-sm">
-                    <span className="font-medium text-gray-900">{department.userCount || 0}</span>
-                    <span className="text-gray-500"> members</span>
-                  </div>
-                  <div className="flex space-x-2">
-                    {department.userCount > 0 && (
-                      <button
-                        onClick={() => {
-                          setDepartmentFilter(department._id);
-                          setActiveTab("members");
-                        }}
-                        className="text-xs bg-blue-100 hover:bg-blue-200 text-blue-700 px-2 py-1 rounded transition-colors"
-                      >
-                        View Team
-                      </button>
-                    )}
-                    {canEditTeam && (
-                      <button
-                        onClick={() => handleEditDepartment(department)}
-                        className="text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 px-2 py-1 rounded transition-colors"
-                      >
-                        Edit
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Departments Table */}
-          <div className="bg-white rounded-lg shadow overflow-hidden">
-            <div className="p-6 border-b border-gray-200">
-              <div className="flex items-center justify-between">
-                <h2 className="text-lg font-semibold text-gray-900">All Departments</h2>
-                <div className="text-sm text-gray-500">
-                  Predefined departments: Creative, SEO, Operations, Marketing, Support, Development
-                </div>
-              </div>
-            </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-gray-50">
-                <tr className="text-left text-sm font-medium text-gray-500 uppercase tracking-wide">
-                  <th className="px-6 py-3">Department</th>
-                  <th className="px-6 py-3">Description</th>
-                  <th className="px-6 py-3">Manager</th>
-                  <th className="px-6 py-3">Team Members</th>
-                  <th className="px-6 py-3">Status</th>
-                  <th className="px-6 py-3">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-200">
-                {loading ? (
-                  <tr>
-                    <td
-                      colSpan="6"
-                      className="px-6 py-8 text-center text-gray-500"
-                    >
-                      Loading departments...
-                    </td>
-                  </tr>
-                ) : departments.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan="6"
-                      className="px-6 py-8 text-center text-gray-500"
-                    >
-                      No departments found. Add your first department to get
-                      started.
-                    </td>
-                  </tr>
-                ) : (
-                  departments.map((department) => (
+                {!loading &&
+                  visibleMembers.length > 0 &&
+                  visibleMembers.map((member) => (
                     <tr
-                      key={department._id}
+                      key={member._id || member.id}
                       className="hover:bg-gray-50 transition-colors"
                     >
-                      {/* Department Column */}
+                      {/* Employee Column */}
                       <td className="px-6 py-4">
                         <div className="flex items-center space-x-3">
-                          <div className="w-10 h-10 rounded-full bg-gradient-to-r from-blue-500 to-indigo-500 flex items-center justify-center text-white font-bold text-sm">
-                            {department.name.charAt(0).toUpperCase()}
+                          <div className="w-10 h-10 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center text-white font-bold text-sm">
+                            {getInitials(member.name)}
                           </div>
                           <div>
-                            <div className="flex items-center space-x-2">
-                              <span className="font-semibold text-gray-900">
-                                {department.name}
-                              </span>
-                              <span className={`px-2 py-1 rounded-full text-xs font-medium ${getDepartmentColor(department.name)}`}>
-                                {["Creative", "SEO", "Operations", "Marketing", "Support", "Development"].includes(department.name) 
-                                  ? "Predefined" 
-                                  : "Custom"
-                                }
-                              </span>
+                            <div className="font-semibold text-gray-900">
+                              {member.name || "N/A"}
                             </div>
                             <div className="text-sm text-gray-500">
-                              Created{" "}
-                              {new Date(
-                                department.createdAt
-                              ).toLocaleDateString()}
+                              {member.email || "N/A"}
                             </div>
                           </div>
                         </div>
                       </td>
 
-                      {/* Description Column */}
+                      {/* Department Column */}
                       <td className="px-6 py-4">
-                        <span className="text-gray-900">
-                          {department.description || "No description"}
-                        </span>
-                      </td>
-
-                      {/* Manager Column */}
-                      <td className="px-6 py-4">
-                        <span className="text-gray-900">
-                          {department.manager?.name || "No manager assigned"}
-                        </span>
-                      </td>
-
-                      {/* Team Members Column */}
-                      <td className="px-6 py-4">
-                        <div className="flex items-center space-x-2">
-                          <span className="text-gray-900 font-medium">
-                            {department.userCount || 0}
+                        {member.department?.name ? (
+                          <span
+                            className={`px-3 py-1 rounded-full text-xs font-medium ${getDepartmentColor(
+                              member.department.name
+                            )}`}
+                          >
+                            {member.department.name}
                           </span>
-                          <span className="text-gray-500">members</span>
-                          {department.userCount > 0 && (
-                            <button
-                              onClick={() => {
-                                setDepartmentFilter(department._id);
-                                setActiveTab("members");
-                              }}
-                              className="text-xs bg-blue-100 hover:bg-blue-200 text-blue-700 px-2 py-1 rounded transition-colors"
-                            >
-                              View
-                            </button>
-                          )}
-                        </div>
+                        ) : (
+                          <span className="text-gray-500 italic">
+                            No department
+                          </span>
+                        )}
+                      </td>
+
+                      {/* Access Level Column */}
+                      <td className="px-6 py-4">
+                        <span
+                          className={`${getRoleColor(
+                            member.role
+                          )} px-3 py-1 rounded-full text-xs font-medium`}
+                        >
+                          {member.role || "employee"}
+                        </span>
+                      </td>
+
+                      {/* Reporting To Column */}
+                      <td className="px-6 py-4">
+                        <span className="text-gray-900">
+                          {member.reportingManagers &&
+                          member.reportingManagers.length > 0
+                            ? typeof member.reportingManagers[0] === "object"
+                              ? member.reportingManagers[0].name
+                              : "Manager ID: " + member.reportingManagers[0]
+                            : "No manager"}
+                        </span>
                       </td>
 
                       {/* Status Column */}
                       <td className="px-6 py-4">
                         <span
                           className={`${getStatusColor(
-                            department.isActive ? "Active" : "Inactive"
+                            member.isActive ? "Active" : "Inactive"
                           )} px-3 py-1 rounded-full text-xs font-medium`}
                         >
-                          {department.isActive ? "Active" : "Inactive"}
+                          {member.isActive ? "Active" : "Inactive"}
                         </span>
                       </td>
 
                       {/* Actions Column */}
                       <td className="px-6 py-4">
-                        <div className="flex items-center space-x-2">
+                        <div className="flex items-center space-x-3">
                           {canEditTeam && (
                             <button
-                              onClick={() => handleEditDepartment(department)}
+                              onClick={() => handleEdit(member)}
                               className="text-blue-600 hover:text-blue-800 hover:bg-blue-50 px-2 py-1 rounded text-sm font-medium transition-colors flex items-center space-x-1"
                             >
                               <span>✏️</span>
                               <span>Edit</span>
                             </button>
                           )}
-                          {canDeleteTeam && department.userCount === 0 && (
+                          {canEditTeam && (
                             <button
                               onClick={() =>
-                                handleDeleteDepartment(
-                                  department._id,
-                                  department.name
-                                )
+                                handleReset(member._id || member.id)
+                              }
+                              className="text-yellow-600 hover:text-yellow-800 hover:bg-yellow-50 px-2 py-1 rounded text-sm font-medium transition-colors flex items-center space-x-1"
+                            >
+                              <span>🔑</span>
+                              <span>Reset</span>
+                            </button>
+                          )}
+                          {canDeleteTeam && (
+                            <button
+                              onClick={() =>
+                                handleDelete(member._id || member.id)
                               }
                               className="text-red-600 hover:text-red-800 hover:bg-red-50 px-2 py-1 rounded text-sm font-medium transition-colors flex items-center space-x-1"
                             >
                               <span>🗑️</span>
                               <span>Delete</span>
                             </button>
-                          )}
-                          {canDeleteTeam && department.userCount > 0 && (
-                            <span className="text-gray-400 text-sm italic" title="Cannot delete department with members">
-                              Has Members
-                            </span>
                           )}
                           {!canEditTeam && !canDeleteTeam && (
                             <span className="text-gray-500 text-sm italic">
@@ -1071,14 +764,22 @@ export default function AdminTeam() {
                         </div>
                       </td>
                     </tr>
-                  ))
-                )}
+                  ))}
               </tbody>
             </table>
           </div>
         </div>
       )}
 
+      {/* Departments Section */}
+      {activeTab === "departments" && (
+        <div className="bg-white rounded-lg shadow p-6">
+          <h2 className="text-lg font-semibold text-gray-900">Departments</h2>
+          <p className="text-gray-600">
+            Department overview temporarily simplified.
+          </p>
+        </div>
+      )}
       {/* Modal for Add/Edit Department */}
       {showDepartmentModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
@@ -1118,7 +819,8 @@ export default function AdminTeam() {
                 />
                 {!editingDepartment && (
                   <p className="text-xs text-gray-500 mt-1">
-                    Predefined departments: Creative, SEO, Operations, Marketing, Support, Development
+                    Predefined departments: Creative, SEO, Operations,
+                    Marketing, Support, Development
                   </p>
                 )}
               </div>
@@ -1361,84 +1063,70 @@ export default function AdminTeam() {
                     <div className="mt-2 p-2 bg-blue-50 border border-blue-200 rounded text-xs">
                       <div className="space-y-1">
                         <div className="flex items-center">
-                          {form.initialPassword.length >= 8 ? (
+                          {hasMinLength ? (
                             <FaCheck className="text-green-500 mr-1" />
                           ) : (
                             <FaExclamationTriangle className="text-red-500 mr-1" />
                           )}
                           <span
                             className={
-                              form.initialPassword.length >= 8
-                                ? "text-green-700"
-                                : "text-red-700"
+                              hasMinLength ? "text-green-700" : "text-red-700"
                             }
                           >
                             At least 8 characters
                           </span>
                         </div>
                         <div className="flex items-center">
-                          {/[A-Z]/.test(form.initialPassword) ? (
+                          {hasUpper ? (
                             <FaCheck className="text-green-500 mr-1" />
                           ) : (
                             <FaExclamationTriangle className="text-red-500 mr-1" />
                           )}
                           <span
                             className={
-                              /[A-Z]/.test(form.initialPassword)
-                                ? "text-green-700"
-                                : "text-red-700"
+                              hasUpper ? "text-green-700" : "text-red-700"
                             }
                           >
                             Uppercase letter
                           </span>
                         </div>
                         <div className="flex items-center">
-                          {/[a-z]/.test(form.initialPassword) ? (
+                          {hasLower ? (
                             <FaCheck className="text-green-500 mr-1" />
                           ) : (
                             <FaExclamationTriangle className="text-red-500 mr-1" />
                           )}
                           <span
                             className={
-                              /[a-z]/.test(form.initialPassword)
-                                ? "text-green-700"
-                                : "text-red-700"
+                              hasLower ? "text-green-700" : "text-red-700"
                             }
                           >
                             Lowercase letter
                           </span>
                         </div>
                         <div className="flex items-center">
-                          {/\d/.test(form.initialPassword) ? (
+                          {hasNumber ? (
                             <FaCheck className="text-green-500 mr-1" />
                           ) : (
                             <FaExclamationTriangle className="text-red-500 mr-1" />
                           )}
                           <span
                             className={
-                              /\d/.test(form.initialPassword)
-                                ? "text-green-700"
-                                : "text-red-700"
+                              hasNumber ? "text-green-700" : "text-red-700"
                             }
                           >
                             Number
                           </span>
                         </div>
                         <div className="flex items-center">
-                          {/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(
-                            form.initialPassword
-                          ) ? (
+                          {hasSpecial ? (
                             <FaCheck className="text-green-500 mr-1" />
                           ) : (
                             <FaExclamationTriangle className="text-red-500 mr-1" />
                           )}
                           <span
                             className={
-                              /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(
-                                form.initialPassword
-                              )
-                                ? "text-green-700"
-                                : "text-red-700"
+                              hasSpecial ? "text-green-700" : "text-red-700"
                             }
                           >
                             Special character

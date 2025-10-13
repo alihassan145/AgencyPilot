@@ -244,3 +244,4 @@ export const PermissionDropdown = ({ trigger, items = [], className = "" }) => {
 };
 
 export default PermissionButton;
+export { PermissionButton };

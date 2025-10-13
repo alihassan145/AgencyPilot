@@ -16,12 +16,14 @@ import {
   FaSearch,
   FaFilter,
   FaEllipsisV,
+  FaWhatsapp,
 } from "react-icons/fa";
 import { useState, useEffect, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchNotifications } from "../store/notificationsSlice";
 import { useAuth } from "../context/AuthContext";
 import { usePermissions } from "../hooks/usePermissions";
+import { useRealTimeNotifications } from "../hooks/useRealTimeNotifications";
 import RoleSelector, { RoleSwitchingModal } from "./RoleSelector";
 import ClientNav from "./ClientNav";
 import AttendanceButtons from "./AttendanceButtons";
@@ -121,18 +123,7 @@ const TABS = {
     priority: 10,
     category: "analytics",
   },
-  notifications: {
-    key: "notifications",
-    label: "Notifications",
-    icon: <FaBell />,
-    permissions: [
-      "notifications-view-self",
-      "notifications-view-team",
-      "notifications-view-all",
-    ],
-    priority: 11,
-    category: "core",
-  },
+
   "access-control": {
     key: "access-control",
     label: "Access Control",
@@ -169,6 +160,52 @@ const TABS = {
     category: "admin",
     adminOnly: true,
   },
+  // Role-specific notification pages (accessed via notification bell)
+  "admin-notifications": {
+    key: "admin-notifications",
+    label: "Notifications",
+    icon: <FaBell />,
+    permissions: ["notifications-view-all"],
+    priority: 16,
+    category: "core",
+    hidden: true, // Hidden from navigation, accessed via bell icon
+  },
+  "manager-notifications": {
+    key: "manager-notifications",
+    label: "Notifications",
+    icon: <FaBell />,
+    permissions: ["notifications-view-team"],
+    priority: 17,
+    category: "core",
+    hidden: true,
+  },
+  "employee-notifications": {
+    key: "employee-notifications",
+    label: "Notifications",
+    icon: <FaBell />,
+    permissions: ["notifications-view-self"],
+    priority: 18,
+    category: "core",
+    hidden: true,
+  },
+  "client-notifications": {
+    key: "client-notifications",
+    label: "Notifications",
+    icon: <FaBell />,
+    permissions: ["notifications-view-self"],
+    priority: 19,
+    category: "core",
+    hidden: true,
+  },
+  "whatsapp-settings": {
+    key: "whatsapp-settings",
+    label: "WhatsApp Settings",
+    icon: <FaWhatsapp />,
+    permissions: ["settings-manage-whatsapp"],
+    priority: 20,
+    category: "admin",
+    adminOnly: true,
+  },
 };
 
 // Enhanced role-based navigation with fallback support
@@ -184,9 +221,9 @@ const ROLE_NAV_ITEMS = {
     "leaves",
     "payroll",
     "reports",
-    "notifications",
     "access-control",
     "role-management",
+    "whatsapp-settings",
   ],
   manager: [
     "dashboard",
@@ -199,7 +236,6 @@ const ROLE_NAV_ITEMS = {
     "leaves",
     "payroll",
     "reports",
-    "notifications",
   ],
   employee: [
     "dashboard",
@@ -211,9 +247,8 @@ const ROLE_NAV_ITEMS = {
     "leaves",
     "payroll",
     "reports",
-    "notifications",
   ],
-  client: ["dashboard", "tasks", "calendar", "reports", "notifications"],
+  client: ["dashboard", "tasks", "calendar", "reports"],
 };
 
 // Role-based styling and indicators
@@ -340,6 +375,14 @@ export default function TopNavbar({ onTabChange }) {
   const userRole = user?.role || "client";
   const roleStyle = ROLE_STYLES[userRole] || ROLE_STYLES.client;
 
+  // Real-time notifications integration
+  const {
+    connectionStatus,
+    lastNotification,
+    isConnected,
+    requestNotificationPermission,
+  } = useRealTimeNotifications();
+
   // If user is a client, render the client navigation instead
   if (userRole === "client") {
     return <ClientNav onTabChange={onTabChange} activeTab={activeTab} />;
@@ -413,7 +456,7 @@ export default function TopNavbar({ onTabChange }) {
   const visibleTabKeys = permsLoading
     ? ROLE_NAV_ITEMS[userRole] || []
     : Object.keys(TABS)
-        .filter((k) => canSeeTab(hasPerm, userRole, k))
+        .filter((k) => canSeeTab(hasPerm, userRole, k) && !TABS[k].hidden)
         .sort((a, b) => (TABS[a].priority || 999) - (TABS[b].priority || 999));
 
   const canSeeNotifications = canSeeTab(hasPerm, userRole, "notifications");
@@ -546,100 +589,147 @@ export default function TopNavbar({ onTabChange }) {
                 )}
               </div>
             )}
+            {/* Enhanced Notifications with real-time updates */}
+            <div className="relative" ref={notificationRef}>
+              <button
+                onClick={() =>
+                  setShowNotificationFilter(!showNotificationFilter)
+                }
+                className="relative p-2 rounded-md hover:bg-gray-100 transition-colors"
+                title={`Notifications ${isConnected ? "(Live)" : "(Offline)"}`}
+              >
+                <FaBell
+                  className={`text-lg ${
+                    isConnected ? "text-green-600" : "text-gray-600"
+                  }`}
+                />
+                {unreadCount > 0 && (
+                  <span
+                    className={`absolute -top-1 -right-1 ${roleStyle.navHighlight} text-white text-xs w-5 h-5 rounded-full flex items-center justify-center font-bold animate-pulse`}
+                  >
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </span>
+                )}
+                {/* Connection status indicator */}
+                <div
+                  className={`absolute -bottom-1 -right-1 w-3 h-3 rounded-full border-2 border-white ${
+                    connectionStatus === "connected"
+                      ? "bg-green-500"
+                      : connectionStatus === "connecting"
+                      ? "bg-yellow-500"
+                      : "bg-red-500"
+                  }`}
+                  title={`Connection: ${connectionStatus}`}
+                ></div>
+              </button>
 
-            {/* Enhanced Notifications with filtering */}
-            {canSeeNotifications && (
-              <div className="relative" ref={notificationRef}>
-                <button
-                  onClick={() =>
-                    setShowNotificationFilter(!showNotificationFilter)
-                  }
-                  className="relative p-2 rounded-md hover:bg-gray-100 transition-colors"
-                  title="Notifications"
-                >
-                  <FaBell className="text-lg text-gray-600" />
-                  {unreadCount > 0 && (
-                    <span
-                      className={`absolute -top-1 -right-1 ${roleStyle.navHighlight} text-white text-xs w-5 h-5 rounded-full flex items-center justify-center font-bold`}
-                    >
-                      {unreadCount > 99 ? "99+" : unreadCount}
-                    </span>
-                  )}
-                </button>
-
-                {showNotificationFilter && (
-                  <div className="absolute right-0 mt-2 w-80 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
-                    <div className="p-4 border-b border-gray-200">
-                      <div className="flex items-center justify-between">
-                        <h3 className="font-semibold text-gray-900">
-                          Notifications
-                        </h3>
-                        <button
-                          onClick={() => handleTabClick("notifications")}
-                          className="text-sm text-indigo-600 hover:text-indigo-700"
-                        >
-                          View All
-                        </button>
-                      </div>
-                      <p className="text-xs text-gray-500 mt-1">
+              {showNotificationFilter && (
+                <div className="absolute right-0 mt-2 w-80 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
+                  <div className="p-4 border-b border-gray-200">
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-semibold text-gray-900">
+                        Notifications
+                      </h3>
+                      <button
+                        onClick={() => {
+                          // Navigate to role-specific notification page
+                          const notificationPage = `${userRole}-notifications`;
+                          handleTabClick(notificationPage);
+                          setShowNotificationFilter(false);
+                        }}
+                        className="text-sm text-indigo-600 hover:text-indigo-700"
+                      >
+                        View All
+                      </button>
+                    </div>
+                    <div className="flex items-center justify-between mt-1">
+                      <p className="text-xs text-gray-500">
                         {notifications.length} total • {unreadCount} unread
                       </p>
-                    </div>
-
-                    <div className="max-h-64 overflow-y-auto">
-                      {notifications.slice(0, 5).map((notification, index) => (
+                      <div className="flex items-center space-x-2">
                         <div
-                          key={notification.id || index}
-                          className={`p-3 border-b border-gray-100 hover:bg-gray-50 ${
-                            !notification.read ? "bg-blue-50" : ""
+                          className={`w-2 h-2 rounded-full ${
+                            connectionStatus === "connected"
+                              ? "bg-green-500"
+                              : connectionStatus === "connecting"
+                              ? "bg-yellow-500"
+                              : "bg-red-500"
                           }`}
+                          title={`Connection: ${connectionStatus}`}
+                        ></div>
+                        <span className="text-xs text-gray-400">
+                          {connectionStatus === "connected"
+                            ? "Live"
+                            : connectionStatus === "connecting"
+                            ? "Connecting"
+                            : "Offline"}
+                        </span>
+                      </div>
+                    </div>
+                    {/* Browser notification permission */}
+                    {"Notification" in window &&
+                      Notification.permission === "default" && (
+                        <button
+                          onClick={requestNotificationPermission}
+                          className="mt-2 text-xs text-blue-600 hover:text-blue-700 underline"
                         >
-                          <div className="flex items-start space-x-2">
-                            <div
-                              className={`w-2 h-2 rounded-full mt-2 ${
-                                !notification.read
-                                  ? roleStyle.navHighlight
-                                  : "bg-gray-300"
-                              }`}
-                            ></div>
-                            <div className="flex-1">
-                              <p className="text-sm font-medium text-gray-900">
-                                {notification.title || "Notification"}
-                              </p>
-                              <p className="text-xs text-gray-600 mt-1">
-                                {notification.message || "No message"}
-                              </p>
-                              <p className="text-xs text-gray-500 mt-1">
-                                {notification.createdAt
-                                  ? new Date(
-                                      notification.createdAt
-                                    ).toLocaleDateString()
-                                  : "Recent"}
-                              </p>
-                            </div>
+                          Enable browser notifications
+                        </button>
+                      )}
+                  </div>
+
+                  <div className="max-h-64 overflow-y-auto">
+                    {notifications.slice(0, 5).map((notification, index) => (
+                      <div
+                        key={notification.id || index}
+                        className={`p-3 border-b border-gray-100 hover:bg-gray-50 ${
+                          !notification.read ? "bg-blue-50" : ""
+                        }`}
+                      >
+                        <div className="flex items-start space-x-2">
+                          <div
+                            className={`w-2 h-2 rounded-full mt-2 ${
+                              !notification.read
+                                ? roleStyle.navHighlight
+                                : "bg-gray-300"
+                            }`}
+                          ></div>
+                          <div className="flex-1">
+                            <p className="text-sm font-medium text-gray-900">
+                              {notification.title || "Notification"}
+                            </p>
+                            <p className="text-xs text-gray-600 mt-1">
+                              {notification.message || "No message"}
+                            </p>
+                            <p className="text-xs text-gray-500 mt-1">
+                              {notification.createdAt
+                                ? new Date(
+                                    notification.createdAt
+                                  ).toLocaleDateString()
+                                : "Recent"}
+                            </p>
                           </div>
                         </div>
-                      ))}
+                      </div>
+                    ))}
 
-                      {notifications.length === 0 && (
-                        <div className="p-4 text-center text-gray-500">
-                          <FaBell className="mx-auto text-2xl mb-2 opacity-50" />
-                          <p className="text-sm">No notifications</p>
-                        </div>
-                      )}
-                    </div>
+                    {notifications.length === 0 && (
+                      <div className="p-4 text-center text-gray-500">
+                        <FaBell className="mx-auto text-2xl mb-2 opacity-50" />
+                        <p className="text-sm">No notifications</p>
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-            )}
+                </div>
+              )}
+            </div>
 
             {/* Attendance Buttons - Only for employees, managers, and admins */}
-            {(role === "employee" ||
-              role === "manager" ||
-              role === "admin") && (
+            {(userRole === "employee" ||
+              userRole === "manager" ||
+              userRole === "admin") && (
               <AttendanceButtons className="hidden sm:flex" />
             )}
-
             {/* Enhanced Role Selector */}
             <div className="relative" ref={dropdownRef}>
               <RoleSelector
@@ -648,7 +738,6 @@ export default function TopNavbar({ onTabChange }) {
                 onRoleSwitch={() => setShowRoleSwitching(true)}
               />
             </div>
-
             {/* User Menu */}
             <div className="relative" ref={userMenuRef}>
               <button

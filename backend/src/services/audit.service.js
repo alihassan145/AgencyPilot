@@ -960,6 +960,57 @@ class AuditService {
   }
 
   /**
+   * Log leave request actions
+   * @param {string} action - Action performed (leave_request_submitted, leave_request_approved, etc.)
+   * @param {string} userId - User performing the action
+   * @param {string} leaveId - Leave request ID
+   * @param {Object} details - Additional details
+   * @param {Object} req - Express request object
+   */
+  static async logLeaveAction(action, userId, leaveId, details = {}, req = {}) {
+    try {
+      await AuditLog.create({
+        action,
+        userId,
+        resource: "leave",
+        newValue: { leaveId, ...details },
+        ipAddress: req.ip || req.connection?.remoteAddress,
+        userAgent: req.get?.("User-Agent"),
+        details: {
+          timestamp: new Date(),
+          description: this.getLeaveActionDescription(action, details),
+          ...details,
+        },
+      });
+    } catch (error) {
+      console.error("Failed to log leave action:", error);
+    }
+  }
+
+  /**
+   * Get description for leave actions
+   * @param {string} action - Action type
+   * @param {Object} details - Action details
+   * @returns {string} Description
+   */
+  static getLeaveActionDescription(action, details) {
+    switch (action) {
+      case "leave_request_submitted":
+        return `Leave request submitted for ${details.totalDays} days (${details.leaveType})`;
+      case "leave_request_approved":
+        return `Leave request approved for ${details.totalDays} days`;
+      case "leave_request_rejected":
+        return `Leave request rejected: ${details.reason}`;
+      case "leave_request_cancelled":
+        return `Leave request cancelled (${details.totalDays} days)`;
+      case "leave_request_updated":
+        return `Leave request updated`;
+      default:
+        return `Leave action: ${action}`;
+    }
+  }
+
+  /**
    * Detect and log security threats
    * @param {string} userId - User ID to check
    * @param {Object} req - Express request object
@@ -1010,7 +1061,31 @@ class AuditService {
       // Check for rapid successive access attempts
       const recentAccess = await AuditLog.countDocuments({
         userId,
-        createdAt: { $gte: new Date(now.getTime() - 5 * 60 * 1000) }, // Last 5 minutes
+        createdAt: { $gte: new Date(now.getTime() - 5 * 60 * 1000) }, // 5 minutes
+      });
+
+      if (recentAccess > 50) {
+        await this.logSuspiciousActivity(
+          userId,
+          "rapid_access_attempts",
+          { attemptCount: recentAccess },
+          req
+        );
+      }
+    } catch (error) {
+      console.error("Failed to detect security threats:", error);
+    }
+  }
+
+  /**
+   * Detect rapid access attempts
+   */
+  async detectRapidAccess(userId, req) {
+    try {
+      const recentAccess = await AuditLog.countDocuments({
+        userId,
+        action: "access_attempt",
+        createdAt: { $gte: new Date(Date.now() - 5 * 60 * 1000) }, // Last 5 minutes
       });
 
       if (recentAccess > 20) {

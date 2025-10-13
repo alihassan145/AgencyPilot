@@ -279,7 +279,7 @@ export function ButtonLoading({ children, loading, ...props }) {
   );
 }
 
-export default {
+const LoadingStatesObj = {
   RoleCardSkeleton,
   StatCardSkeleton,
   PermissionMatrixSkeleton,
@@ -288,3 +288,6 @@ export default {
   LoadingOverlay,
   ButtonLoading,
 };
+
+export const LoadingStates = LoadingStatesObj;
+export default LoadingStatesObj;

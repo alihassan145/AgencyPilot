@@ -8,6 +8,12 @@ const {
   markRead,
   markSingleRead,
   exportNotifications,
+  getPreferences,
+  updatePreferences,
+  getAnalytics,
+  archiveNotifications,
+  cleanupExpired,
+  getMetadata,
 } = require("../controllers/notifications.controller");
 const { requirePermission } = require("../middleware/permissions");
 
@@ -64,6 +70,49 @@ router.get(
   allowRoles("admin"),
   requirePermission("notifications-export"),
   exportNotifications
+);
+
+// Get notification preferences for current user
+router.get(
+  "/preferences",
+  allowRoles("admin", "manager", "employee", "client"),
+  getPreferences
+);
+
+// Update notification preferences for current user
+router.put(
+  "/preferences",
+  allowRoles("admin", "manager", "employee", "client"),
+  updatePreferences
+);
+
+// Get notification analytics for current user
+router.get(
+  "/analytics",
+  allowRoles("admin", "manager", "employee", "client"),
+  getAnalytics
+);
+
+// Archive notifications (bulk operation)
+router.post(
+  "/archive",
+  allowRoles("admin", "manager", "employee", "client"),
+  archiveNotifications
+);
+
+// Clean up expired notifications (admin only)
+router.post(
+  "/cleanup",
+  allowRoles("admin"),
+  requirePermission("notifications-delete"),
+  cleanupExpired
+);
+
+// Get notification metadata (types, categories, priorities)
+router.get(
+  "/metadata",
+  allowRoles("admin", "manager", "employee", "client"),
+  getMetadata
 );
 
 module.exports = router;

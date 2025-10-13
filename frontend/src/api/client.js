@@ -25,3 +25,5 @@ api.interceptors.response.use(
 );
 
 export default api;
+// Provide a named export for modules expecting `apiClient`
+export const apiClient = api;

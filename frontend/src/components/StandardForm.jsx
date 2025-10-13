@@ -2,6 +2,17 @@ import React from "react";
 import { COMPONENT_STYLES } from "../styles/roleDesignSystem";
 
 /**
+ * StandardForm - Consistent form wrapper component
+ */
+export function StandardForm({ children, onSubmit, className = "", ...props }) {
+  return (
+    <form onSubmit={onSubmit} className={`space-y-4 ${className}`} {...props}>
+      {children}
+    </form>
+  );
+}
+
+/**
  * StandardInput - Consistent input field component
  */
 export function StandardInput({
@@ -317,4 +328,5 @@ export default {
   StandardCheckbox,
   StandardRadioGroup,
   StandardFormGroup,
+  StandardForm,
 };

@@ -1,168 +1,224 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { fetchManagerStats } from "../../store/dashboardSlice";
+import {
+  fetchDashboardStats,
+  fetchRecentActivities,
+  fetchTeamPerformance,
+  refreshStats,
+} from "../../store/dashboardSlice";
 import { usePermissions } from "../../hooks/usePermissions";
+import DashboardOverviewCards from "../../components/DashboardOverviewCards";
+import DashboardProgressCharts from "../../components/DashboardProgressCharts";
+import DashboardRecentActivity from "../../components/DashboardRecentActivity";
+import DashboardAttendanceSummary from "../../components/DashboardAttendanceSummary";
 
 export default function ManagerDashboard() {
   const dispatch = useDispatch();
-  const { stats, loading } = useSelector((s) => s.dashboard);
-  const { anyPerm } = usePermissions();
+  const {
+    stats,
+    recentActivities,
+    teamPerformance,
+    loading,
+    activitiesLoading,
+    performanceLoading,
+    lastUpdated,
+  } = useSelector((s) => s.dashboard);
+
+  const { anyPerm, getAccessLevel, isManager } = usePermissions();
 
   const canViewDashboard = anyPerm([
     "dashboard-view-all",
     "dashboard-view-team",
     "dashboard-view-self",
   ]);
-  const canViewAttendance = anyPerm([
-    "attendance-view-all",
-    "attendance-view-team",
-    "attendance-view-self",
-  ]);
-  const canViewTasks = anyPerm([
-    "tasks-view-all",
-    "tasks-view-team",
-    "tasks-view-self",
-  ]);
-  const canViewClients = anyPerm([
-    "clients-view-all",
-    "clients-view-team",
-    "clients-view-self",
-  ]);
 
+  // Get access levels for scope-based filtering
+  const dashboardScope = getAccessLevel("dashboard");
+
+  const [autoRefresh, setAutoRefresh] = useState(true);
+
+  // Initial data fetch
   useEffect(() => {
     if (canViewDashboard) {
-      dispatch(fetchManagerStats());
+      dispatch(fetchDashboardStats());
+      dispatch(fetchRecentActivities(10));
+      dispatch(fetchTeamPerformance());
     }
   }, [dispatch, canViewDashboard]);
 
-  const pie = [
-    {
-      name: "To Do",
-      value: Math.max(0, stats.activeTasks - Math.floor(stats.activeTasks / 2)),
-    },
-    { name: "In Progress", value: Math.floor(stats.activeTasks / 2) },
-    { name: "Completed", value: stats.completedTasks },
-  ];
+  // Auto-refresh every 5 minutes
+  useEffect(() => {
+    if (!autoRefresh || !canViewDashboard) return;
 
+    const interval = setInterval(() => {
+      dispatch(fetchDashboardStats());
+      dispatch(fetchRecentActivities(10));
+    }, 5 * 60 * 1000); // 5 minutes
+
+    return () => clearInterval(interval);
+  }, [dispatch, autoRefresh, canViewDashboard]);
+
+  // Manual refresh handler
+  const handleRefresh = () => {
+    if (canViewDashboard) {
+      dispatch(refreshStats());
+      dispatch(fetchDashboardStats());
+      dispatch(fetchRecentActivities(10));
+      dispatch(fetchTeamPerformance());
+    }
+  };
+
+  // Don't render if no dashboard permissions
   if (!canViewDashboard) {
     return (
-      <div className="py-6 space-y-4 bg-gray-50 min-h-screen max-w-4xl mx-auto px-4">
+      <div className="max-w-4xl mx-auto p-8">
         <div className="bg-white border rounded-xl p-6 text-center">
           <div className="text-5xl mb-2">🔒</div>
-          <div className="text-lg font-semibold">You do not have access to the dashboard overview.</div>
+          <div className="text-lg font-semibold">Access Denied</div>
+          <div className="text-gray-600 mt-1">
+            You do not have permission to view the dashboard.
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="py-6 space-y-8 bg-gray-50 min-h-screen max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div>
-        <h1 className="text-3xl font-bold text-gray-800">
-          Welcome back, Manager!
-        </h1>
-        <p className="text-gray-500 mt-1">Team overview and activity.</p>
-      </div>
+    <div className="max-w-7xl mx-auto p-6 lg:p-8">
+      <div className="space-y-6 sm:space-y-8">
+        {/* Page Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+              Welcome back, Manager!
+            </h1>
+            <p className="text-gray-600 mt-1 text-base sm:text-lg">
+              Here's your team overview and activity.
+            </p>
+            {lastUpdated && (
+              <p className="text-sm text-gray-500 mt-1">
+                Last updated: {new Date(lastUpdated).toLocaleTimeString()}
+              </p>
+            )}
+          </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        {canViewTasks && (
-          <Card
-            title="Active Tasks"
-            value={String(stats.activeTasks)}
-            subtitle="Team in progress"
-            color="from-green-600 to-teal-600"
-            icon="📝"
-          />
-        )}
-        {canViewTasks && (
-          <Card
-            title="Completed"
-            value={String(stats.completedTasks)}
-            subtitle="This scope"
-            color="from-orange-600 to-amber-600"
-            icon="✔️"
-          />
-        )}
-        {canViewAttendance && (
-          <Card
-            title="Present Today"
-            value={String(stats.presentToday)}
-            subtitle="Team attendance"
-            color="from-blue-600 to-sky-600"
-            icon="🕒"
-          />
-        )}
-        {canViewClients && (
-          <Card
-            title="Clients (team)"
-            value={typeof stats.teamClients === 'number' ? String(stats.teamClients) : "-"}
-            subtitle="Scoped"
-            color="from-purple-600 to-indigo-600"
-            icon="🏢"
-          />
-        )}
-      </div>
+          {/* Controls */}
+          <div className="flex items-center space-x-3">
+            {/* Auto-refresh toggle */}
+            <label className="flex items-center space-x-2 text-sm">
+              <input
+                type="checkbox"
+                checked={autoRefresh}
+                onChange={(e) => setAutoRefresh(e.target.checked)}
+                className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+              />
+              <span className="text-gray-700">Auto-refresh</span>
+            </label>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {canViewTasks && (
-          <div className="bg-white p-6 rounded-2xl shadow">
-            <h2 className="font-semibold text-lg text-gray-800 mb-4">
-              Task Progress
-            </h2>
-            <div className="flex items-center gap-4">
-              {pie.map((p) => (
-                <Legend
-                  key={p.name}
-                  label={`${p.name}: ${p.value}`}
-                  color="#6366F1"
-                />
+            {/* Access Level Indicator */}
+            {dashboardScope && (
+              <span
+                className={`px-3 py-1 rounded-full text-xs font-medium ${
+                  dashboardScope === "all"
+                    ? "bg-green-100 text-green-700"
+                    : dashboardScope === "team"
+                    ? "bg-blue-100 text-blue-700"
+                    : "bg-yellow-100 text-yellow-700"
+                }`}
+              >
+                {dashboardScope.toUpperCase()} Access
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Overview Cards */}
+        <DashboardOverviewCards
+          stats={stats}
+          loading={loading}
+          onRefresh={handleRefresh}
+        />
+
+        {/* Main Content Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Left Column - Charts and Performance */}
+          <div className="lg:col-span-2 space-y-6">
+            <DashboardProgressCharts
+              stats={stats}
+              recentActivities={recentActivities}
+              loading={loading}
+            />
+          </div>
+
+          {/* Right Column - Activity and Attendance */}
+          <div className="space-y-6">
+            <DashboardRecentActivity
+              activities={recentActivities}
+              loading={activitiesLoading}
+              onRefresh={() => dispatch(fetchRecentActivities(10))}
+            />
+
+            <DashboardAttendanceSummary stats={stats} loading={loading} />
+          </div>
+        </div>
+
+        {/* Team Performance Section */}
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-semibold text-gray-900">
+              Team Performance
+            </h3>
+            <button
+              onClick={() => dispatch(fetchTeamPerformance())}
+              className="text-sm text-indigo-600 hover:text-indigo-500"
+            >
+              Refresh
+            </button>
+          </div>
+
+          {performanceLoading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {[1, 2, 3].map((i) => (
+                <div
+                  key={i}
+                  className="animate-pulse bg-gray-200 rounded-lg h-24"
+                ></div>
               ))}
             </div>
-          </div>
-        )}
-        <div className="bg-white p-6 rounded-2xl shadow">
-          <h2 className="font-semibold text-lg text-gray-800 mb-4">
-            Recent Activity
-          </h2>
-          <ul className="space-y-3 text-sm text-gray-700">
-            <li className="flex items-center">
-              <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center mr-3">
-                <span className="text-blue-600 text-sm">📋</span>
-              </div>
-              <div>
-                <span className="text-gray-900">Team task updates</span>
-                <div className="text-gray-400 text-xs">Live</div>
-              </div>
-            </li>
-          </ul>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {teamPerformance.map((member) => (
+                <TeamMember key={member._id} {...member} />
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>
   );
 }
 
-function Card({ title, value, subtitle, color, icon }) {
+function TeamMember({ name, role, progress, tasks, avatar }) {
   return (
-    <div
-      className={`p-4 rounded-2xl shadow text-white bg-gradient-to-br ${color}`}
-    >
-      <div className="text-sm font-medium">{title}</div>
-      <div className="text-3xl font-bold flex items-center justify-between mt-1">
-        {value} <span className="text-2xl">{icon}</span>
+    <div className="p-4 border border-gray-200 rounded-lg hover:shadow-sm transition-shadow">
+      <div className="flex items-center gap-3">
+        <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-700 font-semibold">
+          {avatar}
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="font-medium text-gray-900 truncate">{name}</div>
+          <div className="text-xs text-gray-500">{role}</div>
+        </div>
       </div>
-      <div className="text-xs opacity-80 mt-1">{subtitle}</div>
-    </div>
-  );
-}
-
-function Legend({ label, color }) {
-  return (
-    <div className="flex items-center space-x-2">
-      <div
-        className="w-3 h-3 rounded-full"
-        style={{ backgroundColor: color }}
-      ></div>
-      <span className="text-xs text-gray-600">{label}</span>
+      <div className="mt-3">
+        <div className="h-2 bg-gray-100 rounded-full">
+          <div
+            className="h-2 bg-emerald-500 rounded-full transition-all duration-300"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+        <div className="text-xs text-gray-500 mt-1">{tasks} tasks</div>
+      </div>
     </div>
   );
 }
