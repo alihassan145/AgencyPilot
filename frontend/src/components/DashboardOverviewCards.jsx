@@ -177,13 +177,15 @@ const DashboardCard = ({
     <div
       className={`p-4 sm:p-6 rounded-lg shadow-sm text-white bg-gradient-to-br ${color} relative overflow-hidden`}
     >
-      {/* Background decoration */}
-      <div className="absolute top-0 right-0 -mt-4 -mr-4 w-16 h-16 bg-white bg-opacity-10 rounded-full"></div>
+      {/* Corner decoration & icon badge */}
+      <div className="absolute top-2 right-2 w-14 h-14 bg-white/10 rounded-full pointer-events-none"></div>
+      <div className="absolute top-2 right-2 w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-white text-xl sm:text-2xl">
+        {icon}
+      </div>
 
       <div className="relative">
         <div className="flex items-center justify-between">
           <div className="text-sm font-medium opacity-90">{title}</div>
-          <span className="text-xl sm:text-2xl">{icon}</span>
         </div>
 
         <div className="text-2xl sm:text-3xl font-bold mt-2 mb-1">

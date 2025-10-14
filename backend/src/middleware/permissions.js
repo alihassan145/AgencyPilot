@@ -33,6 +33,8 @@ const PERMISSIONS = {
     "leads-delete": true,
     "leads-followup": true,
     "leads-export": true,
+    // Simplified frontend keys
+    "leads-view": true,
 
     // Tasks permissions
     "tasks-view-all": true,
@@ -155,6 +157,8 @@ const PERMISSIONS = {
     "leads-delete": false,
     "leads-followup": true,
     "leads-export": true,
+    // Simplified frontend keys
+    "leads-view": true,
 
     // Tasks permissions
     "tasks-view-all": false,
@@ -277,6 +281,8 @@ const PERMISSIONS = {
     "leads-delete": false,
     "leads-followup": true,
     "leads-export": false,
+    // Simplified frontend keys
+    "leads-view": true,
 
     // Tasks permissions - self with limited actions
     "tasks-view-all": false,
@@ -399,6 +405,8 @@ const PERMISSIONS = {
     "leads-delete": false,
     "leads-followup": false,
     "leads-export": false,
+    // Simplified frontend keys
+    "leads-view": false,
 
     // Tasks permissions - self only (project-related)
     "tasks-view-all": false,

@@ -4,8 +4,9 @@ import api from "../api/client";
 export const fetchAttendance = createAsyncThunk(
   "attendance/fetchAll",
   async (params = {}) => {
-    const { data } = await api.get("/attendance", { params });
-    return data || [];
+    const response = await api.get("/attendance", { params });
+    // Backend returns shape: { success: true, data: [...] }
+    return response?.data?.data || [];
   }
 );
 

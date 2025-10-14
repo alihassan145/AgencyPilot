@@ -45,8 +45,13 @@ const LeadForm = ({ lead, onSave, onCancel }) => {
     const fetchUsers = async () => {
       try {
         const response = await apiClient.get("/users");
+        const payload = Array.isArray(response.data?.data)
+          ? response.data.data
+          : Array.isArray(response.data)
+          ? response.data
+          : [];
         setUsers(
-          response.data.data.filter(
+          payload.filter(
             (user) =>
               ["admin", "manager", "employee"].includes(user.role) &&
               user.isActive

@@ -4,8 +4,9 @@ import api from "../api/client";
 export const fetchLeaves = createAsyncThunk(
   "leaves/fetchAll",
   async (params = {}) => {
-    const { data } = await api.get("/leaves", { params });
-    return data || [];
+    const response = await api.get("/leaves", { params });
+    // Backend commonly returns { success: true, data: [...] }
+    return response?.data?.data || [];
   }
 );
 

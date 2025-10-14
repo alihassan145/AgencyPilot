@@ -22,6 +22,15 @@ export default function EmployeeReports() {
     })();
   }, []);
 
+  // Ensure items is always treated as an array
+  const list = Array.isArray(items)
+    ? items
+    : Array.isArray(items?.data)
+    ? items.data
+    : Array.isArray(items?.results)
+    ? items.results
+    : [];
+
   return (
     <div className="p-6 space-y-4 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div className="flex items-center justify-between">
@@ -35,8 +44,11 @@ export default function EmployeeReports() {
       </div>
       <div className="bg-white rounded-lg shadow divide-y">
         {loading && <div className="p-4 text-gray-500">Loading...</div>}
+        {!loading && list.length === 0 && (
+          <div className="p-4 text-gray-500">No reports found.</div>
+        )}
         {!loading &&
-          items.map((r) => (
+          list.map((r) => (
             <div key={r._id} className="p-4">
               <div className="flex items-center justify-between">
                 <div className="font-semibold text-gray-900">{r.title}</div>

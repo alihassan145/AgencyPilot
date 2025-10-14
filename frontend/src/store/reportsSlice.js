@@ -4,8 +4,9 @@ import api from "../api/client";
 export const fetchReports = createAsyncThunk(
   "reports/fetchAll",
   async (params = {}) => {
-    const { data } = await api.get("/reports", { params });
-    return data || [];
+    // Normalize API response to always return an array
+    const response = await api.get("/reports", { params });
+    return response?.data?.data || [];
   }
 );
 

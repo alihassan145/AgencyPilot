@@ -1,8 +1,8 @@
 const Report = require("../models/Report");
-const Task = require("../models/Task");
-const User = require("../models/User");
-const Client = require("../models/Client");
-const Attendance = require("../models/Attendance");
+const { Task } = require("../models/Task");
+const { User } = require("../models/User");
+const { Client } = require("../models/Client");
+const { Attendance } = require("../models/Attendance");
 const Leave = require("../models/Leave");
 const { asyncHandler } = require("../utils/asyncHandler");
 const { buildScopeQuery } = require("../middleware/permissions");

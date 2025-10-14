@@ -1,28 +1,28 @@
 import React, { useState, useEffect } from "react";
 import { usePermissions } from "../hooks/usePermissions";
+import { apiClient } from "../api/client";
 
 const LeaveNotifications = ({ onNotificationClick }) => {
   const { hasPerm } = usePermissions();
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  const canApprove = hasPerm("leaves-approve");
+
   useEffect(() => {
-    if (hasPerm("leaves-approve")) {
+    if (canApprove) {
       fetchLeaveNotifications();
     }
-  }, [hasPerm]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canApprove]);
 
   const fetchLeaveNotifications = async () => {
     try {
       setLoading(true);
-      const response = await fetch("/api/leaves?status=pending&limit=5", {
-        credentials: "include",
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        setNotifications(data.data || []);
-      }
+      const { data } = await apiClient.get(
+        "/leaves?status=pending&limit=5"
+      );
+      setNotifications(data?.data || []);
     } catch (error) {
       console.error("Error fetching leave notifications:", error);
     } finally {

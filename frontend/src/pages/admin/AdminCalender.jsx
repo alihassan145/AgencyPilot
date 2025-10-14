@@ -88,8 +88,15 @@ export default function AdminCalendar() {
           api.get("/clients"),
           api.get("/users"), // admin
         ]);
-        setClients(clientsRes.data || []);
-        setUsers(usersRes.data || []);
+        // Normalize API responses that may wrap arrays under keys
+        const normalizedClients = Array.isArray(clientsRes.data)
+          ? clientsRes.data
+          : clientsRes.data?.clients || [];
+        const normalizedUsers = Array.isArray(usersRes.data)
+          ? usersRes.data
+          : usersRes.data?.users || [];
+        setClients(normalizedClients);
+        setUsers(normalizedUsers);
       } catch {}
     })();
   }, [canViewCalendar]);
@@ -131,11 +138,28 @@ export default function AdminCalendar() {
     return days;
   };
 
+  // Normalize various date shapes (Date object, ISO string, plain string)
+  const toDateString10 = (value) => {
+    if (!value) return null;
+    try {
+      if (typeof value === "string") {
+        // If it's an ISO string, split on 'T'; otherwise slice first 10 chars
+        return (value.includes("T") ? value.split("T")[0] : value.substring(0, 10));
+      }
+      const d = new Date(value);
+      if (isNaN(d.getTime())) return null;
+      return d.toISOString().split("T")[0];
+    } catch {
+      return null;
+    }
+  };
+
   const getTasksForDate = (date) => {
     const dateString = date.toISOString().split("T")[0];
-    return filteredTasks.filter(
-      (task) => task.dueDate && task.dueDate.substring(0, 10) === dateString
-    );
+    return filteredTasks.filter((task) => {
+      const taskDate = toDateString10(task.dueDate);
+      return taskDate && taskDate === dateString;
+    });
   };
 
   const isCurrentMonth = (date) => {

@@ -2,8 +2,11 @@ import React, { useState, useEffect } from "react";
 import { usePermissions } from "../../hooks/usePermissions";
 import LeaveRequestForm from "../../components/LeaveRequestForm";
 import LeaveStatusTracker from "../../components/LeaveStatusTracker";
+import { apiClient } from "../../api/client";
+import { useAuth } from "../../context/AuthContext";
 
 const EmployeeLeaves = () => {
+  const { user } = useAuth();
   const { hasPerm } = usePermissions();
   const [leaves, setLeaves] = useState([]);
   const [leaveBalances, setLeaveBalances] = useState({});
@@ -15,21 +18,13 @@ const EmployeeLeaves = () => {
   useEffect(() => {
     fetchMyLeaves();
     fetchLeaveBalances();
-  }, []);
+  }, [user?._id]);
 
   const fetchMyLeaves = async () => {
     try {
       setLoading(true);
-      const response = await fetch("/api/leaves", {
-        credentials: "include",
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        setLeaves(data.data || []);
-      } else {
-        console.error("Failed to fetch leaves");
-      }
+      const { data } = await apiClient.get("/leaves");
+      setLeaves(data?.data || []);
     } catch (error) {
       console.error("Error fetching leaves:", error);
     } finally {
@@ -39,15 +34,9 @@ const EmployeeLeaves = () => {
 
   const fetchLeaveBalances = async () => {
     try {
-      // Get current user ID from context or API
-      const response = await fetch("/api/leaves/balance/me", {
-        credentials: "include",
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        setLeaveBalances(data.data || {});
-      }
+      if (!user?._id) return;
+      const { data } = await apiClient.get(`/leaves/balance/${user._id}`);
+      setLeaveBalances(data?.data || {});
     } catch (error) {
       console.error("Error fetching leave balances:", error);
     }
@@ -55,23 +44,15 @@ const EmployeeLeaves = () => {
 
   const handleSubmitLeaveRequest = async (formData) => {
     try {
-      const response = await fetch("/api/leaves", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify(formData),
-      });
-
-      if (response.ok) {
+      const response = await apiClient.post("/leaves", formData);
+      if (response?.status >= 200 && response?.status < 300) {
         setShowRequestForm(false);
         fetchMyLeaves();
         fetchLeaveBalances();
         alert("Leave request submitted successfully!");
       } else {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to submit leave request");
+        const error = response?.data;
+        throw new Error(error?.message || "Failed to submit leave request");
       }
     } catch (error) {
       throw error;
@@ -80,22 +61,14 @@ const EmployeeLeaves = () => {
 
   const handleUpdateLeaveRequest = async (formData) => {
     try {
-      const response = await fetch(`/api/leaves/${editingLeave._id}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify(formData),
-      });
-
-      if (response.ok) {
+      const response = await apiClient.put(`/leaves/${editingLeave._id}`, formData);
+      if (response?.status >= 200 && response?.status < 300) {
         setEditingLeave(null);
         fetchMyLeaves();
         alert("Leave request updated successfully!");
       } else {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to update leave request");
+        const error = response?.data;
+        throw new Error(error?.message || "Failed to update leave request");
       }
     } catch (error) {
       throw error;
@@ -108,17 +81,13 @@ const EmployeeLeaves = () => {
     }
 
     try {
-      const response = await fetch(`/api/leaves/${leaveId}/cancel`, {
-        method: "POST",
-        credentials: "include",
-      });
-
-      if (response.ok) {
+      const response = await apiClient.post(`/leaves/${leaveId}/cancel`);
+      if (response?.status >= 200 && response?.status < 300) {
         fetchMyLeaves();
         alert("Leave request cancelled successfully!");
       } else {
-        const error = await response.json();
-        alert(error.message || "Failed to cancel leave request");
+        const error = response?.data;
+        alert(error?.message || "Failed to cancel leave request");
       }
     } catch (error) {
       console.error("Error cancelling leave:", error);

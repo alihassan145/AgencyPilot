@@ -19,7 +19,17 @@ class NotificationWebSocketService {
     try {
       // Use environment variable for WebSocket URL or fallback to current host
       const wsProtocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-      const wsHost = process.env.REACT_APP_WS_HOST || window.location.host;
+      // Resolve WebSocket host from environment (Vite) with safe fallbacks
+      const wsHost =
+        (typeof import.meta !== "undefined" &&
+          import.meta.env &&
+          import.meta.env.VITE_WS_HOST &&
+          import.meta.env.VITE_WS_HOST) ||
+        (typeof process !== "undefined" &&
+          process.env &&
+          process.env.REACT_APP_WS_HOST &&
+          process.env.REACT_APP_WS_HOST) ||
+        window.location.host;
       const wsUrl = `${wsProtocol}//${wsHost}/ws/notifications?userId=${userId}&role=${userRole}`;
 
       this.ws = new WebSocket(wsUrl);

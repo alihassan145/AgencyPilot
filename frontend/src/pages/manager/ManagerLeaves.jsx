@@ -1,15 +1,32 @@
 import React, { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { decideLeave, fetchLeaves } from "../../store/leavesSlice";
+import { usePermissions } from "../../hooks/usePermissions";
 
 export default function ManagerLeaves() {
   const dispatch = useDispatch();
   const { items, loading } = useSelector((s) => s.leaves);
+  const { hasPerm } = usePermissions();
+  const canViewLeaves = hasPerm("leaves-view");
+  const canApproveLeaves = hasPerm("leaves-approve");
   useEffect(() => {
-    dispatch(fetchLeaves());
-  }, [dispatch]);
+    if (canViewLeaves) {
+      dispatch(fetchLeaves());
+    }
+    // Only fetch when permission is granted
+  }, [dispatch, canViewLeaves]);
 
-  const act = (id, action) => dispatch(decideLeave({ id, action }));
+  const act = (id, action) => {
+    if (!canApproveLeaves) return;
+    dispatch(decideLeave({ id, action }));
+  };
+
+  // Normalize items to an array to prevent runtime errors
+  const list = Array.isArray(items)
+    ? items
+    : Array.isArray(items?.data)
+    ? items.data
+    : [];
 
   return (
     <div className="p-6 space-y-4 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -34,8 +51,15 @@ export default function ManagerLeaves() {
                 </td>
               </tr>
             )}
+            {!loading && list.length === 0 && (
+              <tr>
+                <td className="p-4 text-gray-500" colSpan={6}>
+                  No leave requests found.
+                </td>
+              </tr>
+            )}
             {!loading &&
-              items.map((l) => (
+              list.map((l) => (
                 <tr key={l._id} className="text-sm">
                   <td className="px-4 py-3">{l.user?.name || "-"}</td>
                   <td className="px-4 py-3">
@@ -51,7 +75,7 @@ export default function ManagerLeaves() {
                     </span>
                   </td>
                   <td className="px-4 py-3 space-x-2">
-                    {l.status === "pending" && (
+                    {l.status === "pending" && canApproveLeaves && (
                       <>
                         <button
                           onClick={() => act(l._id, "approve")}

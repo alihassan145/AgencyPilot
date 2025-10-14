@@ -34,6 +34,7 @@ import SecurityDashboard from "./admin/SecurityDashboard";
 import { usePermissions } from "../hooks/usePermissions";
 import AccessControlWrapper from "../components/AccessControlWrapper";
 import AccessDenied from "../components/AccessDenied";
+import ErrorBoundary from "../components/ErrorBoundary";
 
 // Map each tab to the minimum permission keys that grant visibility
 const TAB_PERMISSIONS = {
@@ -169,6 +170,18 @@ export default function Dashboard({ userRole = "admin" }) {
       setCurrentPage("forbidden");
     }
   }, [visibleTabKeys, currentPage, permsLoading]);
+
+  // Listen for internal navigation requests from child components (e.g., AttendanceSummary)
+  useEffect(() => {
+    const handleNavigateEvent = (e) => {
+      const tab = e?.detail?.tab;
+      if (typeof tab === "string") {
+        handleTabChange(tab);
+      }
+    };
+    window.addEventListener("dashboard:navigate", handleNavigateEvent);
+    return () => window.removeEventListener("dashboard:navigate", handleNavigateEvent);
+  }, [visibleTabKeys]);
 
   const handleTabChange = (tabName) => {
     if (tabName === "profile") {
@@ -343,9 +356,19 @@ export default function Dashboard({ userRole = "admin" }) {
           case "reports":
             return renderWithScopeControl(<ManagerReports />, "reports");
           case "attendance":
-            return renderWithScopeControl(<ManagerAttendance />, "attendance");
+            return renderWithScopeControl(
+              <ErrorBoundary>
+                <ManagerAttendance />
+              </ErrorBoundary>,
+              "attendance"
+            );
           case "leaves":
-            return renderWithScopeControl(<ManagerLeaves />, "leaves");
+            return renderWithScopeControl(
+              <ErrorBoundary>
+                <ManagerLeaves />
+              </ErrorBoundary>,
+              "leaves"
+            );
           case "notifications":
             return renderWithScopeControl(
               <ManagerNotifications />,
@@ -374,12 +397,17 @@ export default function Dashboard({ userRole = "admin" }) {
           case "reports":
             return renderWithScopeControl(<EmployeeReports />, "reports");
           case "attendance":
-            return renderWithScopeControl(<EmployeeAttendance />, "attendance");
+            return renderWithScopeControl(
+              <ErrorBoundary>
+                <EmployeeAttendance />
+              </ErrorBoundary>,
+              "attendance"
+            );
           case "leaves":
             return renderWithScopeControl(<EmployeeLeaves />, "leaves");
           case "notifications":
             return renderWithScopeControl(
-              <EmployeeNotifications />,
+              <EmployeeNotifications />, 
               "notifications"
             );
           case "team":

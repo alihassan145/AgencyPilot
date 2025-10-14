@@ -91,7 +91,7 @@ const AdvancedLeadAnalytics = ({ onClose }) => {
 
   const renderConversionAnalytics = () => {
     const conversionData = data.conversion;
-    if (!conversionData) return <LoadingStates.Card />;
+    if (!conversionData) return <LoadingStates.LoadingSpinner />;
 
     return (
       <div className="space-y-6">
@@ -167,7 +167,7 @@ const AdvancedLeadAnalytics = ({ onClose }) => {
 
   const renderROIAnalysis = () => {
     const roiData = data.roi;
-    if (!roiData) return <LoadingStates.Card />;
+    if (!roiData) return <LoadingStates.LoadingSpinner />;
 
     return (
       <div className="space-y-6">
@@ -256,7 +256,7 @@ const AdvancedLeadAnalytics = ({ onClose }) => {
 
   const renderOptimization = () => {
     const optimizationData = data.optimization;
-    if (!optimizationData) return <LoadingStates.Card />;
+    if (!optimizationData) return <LoadingStates.LoadingSpinner />;
 
     return (
       <div className="space-y-6">
@@ -413,7 +413,7 @@ const AdvancedLeadAnalytics = ({ onClose }) => {
 
   const renderDashboard = () => {
     const dashboardData = data.dashboard;
-    if (!dashboardData) return <LoadingStates.Card />;
+    if (!dashboardData) return <LoadingStates.LoadingSpinner />;
 
     return (
       <div className="space-y-6">
@@ -506,7 +506,7 @@ const AdvancedLeadAnalytics = ({ onClose }) => {
   };
 
   const renderContent = () => {
-    if (loading) return <LoadingStates.Card />;
+    if (loading) return <LoadingStates.LoadingSpinner />;
 
     switch (activeTab) {
       case "conversion":

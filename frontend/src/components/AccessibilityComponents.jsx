@@ -450,49 +450,56 @@ function trapFocus(e, container) {
 }
 
 // Accessible Error Boundary Component
-export function AccessibleErrorBoundary({ children, fallback }) {
-  const [hasError, setHasError] = useState(false);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    const handleError = (error) => {
-      setHasError(true);
-      setError(error);
-    };
-
-    window.addEventListener("error", handleError);
-    return () => window.removeEventListener("error", handleError);
-  }, []);
-
-  if (hasError) {
-    return (
-      <div
-        role="alert"
-        aria-live="assertive"
-        className="p-6 bg-red-50 border border-red-200 rounded-lg"
-      >
-        <h2 className="text-lg font-semibold text-red-900 mb-2">
-          Something went wrong
-        </h2>
-        <p className="text-red-700 mb-4">
-          An error occurred while loading this content. Please try refreshing
-          the page.
-        </p>
-        <button
-          onClick={() => {
-            setHasError(false);
-            setError(null);
-          }}
-          className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
-        >
-          Try Again
-        </button>
-        {fallback}
-      </div>
-    );
+export class AccessibleErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, error: null };
   }
 
-  return children;
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error, info) {
+    // Optionally log error details to a monitoring service
+    // console.error('AccessibleErrorBoundary caught:', error, info);
+  }
+
+  handleRetry = () => {
+    this.setState({ hasError: false, error: null });
+  };
+
+  render() {
+    const { hasError } = this.state;
+    const { children, fallback } = this.props;
+
+    if (hasError) {
+      return (
+        <div
+          role="alert"
+          aria-live="assertive"
+          className="p-6 bg-red-50 border border-red-200 rounded-lg"
+        >
+          <h2 className="text-lg font-semibold text-red-900 mb-2">
+            Something went wrong
+          </h2>
+          <p className="text-red-700 mb-4">
+            An error occurred while loading this content. Please try refreshing
+            the page.
+          </p>
+          <button
+            onClick={this.handleRetry}
+            className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
+          >
+            Try Again
+          </button>
+          {fallback}
+        </div>
+      );
+    }
+
+    return children;
+  }
 }
 
 export default {

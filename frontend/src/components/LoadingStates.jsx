@@ -279,6 +279,36 @@ export function ButtonLoading({ children, loading, ...props }) {
   );
 }
 
+// Generic Card Loading Skeleton
+export function CardSkeleton() {
+  return (
+    <div className="animate-pulse bg-white border border-gray-200 rounded-lg shadow-sm p-6">
+      <div className="h-5 bg-gray-200 rounded w-32 mb-4" />
+      <div className="space-y-2">
+        <div className="h-4 bg-gray-200 rounded w-3/4" />
+        <div className="h-4 bg-gray-200 rounded w-2/3" />
+        <div className="h-4 bg-gray-200 rounded w-1/2" />
+      </div>
+    </div>
+  );
+}
+
+// Generic Table Loading Skeleton
+export function TableSkeleton() {
+  return (
+    <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-4">
+      <div className="animate-pulse">
+        <div className="h-4 bg-gray-200 rounded w-1/3 mb-4" />
+        <div className="space-y-2">
+          {[...Array(6)].map((_, i) => (
+            <div key={i} className="h-8 bg-gray-200 rounded" />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const LoadingStatesObj = {
   RoleCardSkeleton,
   StatCardSkeleton,
@@ -287,6 +317,8 @@ const LoadingStatesObj = {
   LoadingSpinner,
   LoadingOverlay,
   ButtonLoading,
+  Card: CardSkeleton,
+  Table: TableSkeleton,
 };
 
 export const LoadingStates = LoadingStatesObj;

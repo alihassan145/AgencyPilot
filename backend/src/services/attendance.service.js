@@ -1,6 +1,7 @@
 const dayjs = require("dayjs");
+const mongoose = require("mongoose");
 const { Attendance } = require("../models/Attendance");
-const { PayrollConfig } = require("../models/PayrollConfig");
+const PayrollConfig = require("../models/PayrollConfig");
 const { User } = require("../models/User");
 
 class AttendanceService {
@@ -17,7 +18,7 @@ class AttendanceService {
   }
 
   async getConfig() {
-    const config = await PayrollConfig.findOne();
+    const config = (await PayrollConfig.findOne()) || {};
     return { ...this.defaultConfig, ...config };
   }
 
@@ -203,7 +204,19 @@ class AttendanceService {
   }
 
   async getDailyAttendanceStats(userId, date) {
-    return await Attendance.getDailyStats(userId, date);
+    try {
+      if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
+        return null;
+      }
+      return await Attendance.getDailyStats(userId, date);
+    } catch (err) {
+      // Harden against cast and query errors causing 500s
+      console.error("getDailyAttendanceStats error:", {
+        userId,
+        message: err?.message,
+      });
+      return null;
+    }
   }
 
   async getTeamAttendanceStats(managerUserId, date = new Date()) {

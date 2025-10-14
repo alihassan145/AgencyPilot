@@ -16,7 +16,11 @@ router.use(authenticate);
  * @desc Get comprehensive dashboard statistics
  * @access Private - requires dashboard view permission
  */
-router.get("/stats", requirePermission("dashboard-view-self"), getDashboardStats);
+router.get(
+  "/stats",
+  requirePermission("dashboard-view-self"),
+  getDashboardStats
+);
 
 /**
  * @route GET /api/dashboard/recent-activities

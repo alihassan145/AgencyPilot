@@ -140,7 +140,7 @@ attendanceSchema.statics.getDailyStats = async function (userId, date) {
   return await this.findOne({
     user: userId,
     date: { $gte: startOfDay, $lte: endOfDay },
-  });
+  }).lean();
 };
 
 const Attendance = mongoose.model("Attendance", attendanceSchema);

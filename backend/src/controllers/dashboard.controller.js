@@ -1,7 +1,7 @@
-const User = require("../models/User");
-const Client = require("../models/Client");
-const Task = require("../models/Task");
-const Attendance = require("../models/Attendance");
+const { User } = require("../models/User");
+const { Client } = require("../models/Client");
+const { Task } = require("../models/Task");
+const { Attendance } = require("../models/Attendance");
 const Lead = require("../models/Lead");
 const Leave = require("../models/Leave");
 const { asyncHandler } = require("../utils/asyncHandler");
@@ -17,10 +17,11 @@ const getDashboardStats = asyncHandler(async (req, res) => {
   const userRole = req.user.role;
 
   // Build scope queries based on user permissions
-  const clientsScope = buildScopeQuery(req.user, "clients");
-  const tasksScope = buildScopeQuery(req.user, "tasks");
-  const attendanceScope = buildScopeQuery(req.user, "attendance");
-  const leadsScope = buildScopeQuery(req.user, "leads");
+  const clientsScope = await buildScopeQuery(req.user, "clients");
+  const tasksScope = await buildScopeQuery(req.user, "tasks");
+  const attendanceScope = await buildScopeQuery(req.user, "attendance");
+  const leadsScope = await buildScopeQuery(req.user, "leads");
+  const leavesScope = await buildScopeQuery(req.user, "leaves");
 
   // Get current date for today's calculations
   const today = new Date();
@@ -46,18 +47,18 @@ const getDashboardStats = asyncHandler(async (req, res) => {
       Attendance.find({
         ...attendanceScope,
         date: { $gte: todayStart, $lt: todayEnd },
-      }).select("userId checkIn checkOut"),
+      }).select("user checkIn checkOut"),
 
       // Leads data
       Lead.find({ ...leadsScope, isActive: true }).select("status createdAt"),
 
       // Leaves data for today
       Leave.find({
-        ...buildScopeQuery(req.user, "leaves"),
+        ...leavesScope,
         startDate: { $lte: today },
         endDate: { $gte: today },
         status: "approved",
-      }).select("userId"),
+      }).select("employeeId"),
     ]);
 
     // Calculate task statistics
@@ -197,14 +198,13 @@ const getRecentActivities = asyncHandler(async (req, res) => {
     const activities = [];
 
     // Get recent tasks based on scope
-    const tasksScope = buildScopeQuery(req.user, "tasks");
+    const tasksScope = await buildScopeQuery(req.user, "tasks");
     const recentTasks = await Task.find({
       ...tasksScope,
       isActive: true,
       updatedAt: { $gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) },
     })
       .populate("assignedTo", "name")
-      .populate("createdBy", "name")
       .sort({ updatedAt: -1 })
       .limit(limit);
 
@@ -216,7 +216,7 @@ const getRecentActivities = asyncHandler(async (req, res) => {
         description: `Task "${task.title}" ${
           task.status === "completed" ? "completed" : "updated"
         }`,
-        user: task.assignedTo || task.createdBy,
+        user: task.assignedTo,
         createdAt: task.updatedAt,
         metadata: {
           taskId: task._id,
@@ -227,12 +227,12 @@ const getRecentActivities = asyncHandler(async (req, res) => {
 
     // Get recent attendance if permitted
     if (userRole === "admin" || userRole === "manager") {
-      const attendanceScope = buildScopeQuery(req.user, "attendance");
+      const attendanceScope = await buildScopeQuery(req.user, "attendance");
       const recentAttendance = await Attendance.find({
         ...attendanceScope,
         createdAt: { $gte: new Date(Date.now() - 24 * 60 * 60 * 1000) },
       })
-        .populate("userId", "name")
+        .populate("user", "name")
         .sort({ createdAt: -1 })
         .limit(5);
 
@@ -241,10 +241,10 @@ const getRecentActivities = asyncHandler(async (req, res) => {
           _id: att._id,
           type: "attendance",
           action: att.checkOut ? "logout" : "login",
-          description: `${att.userId?.name || "User"} ${
-            att.checkOut ? "checked out" : "checked in"
-          }`,
-          user: att.userId,
+        description: `${att.user?.name || "User"} ${
+          att.checkOut ? "checked out" : "checked in"
+        }`,
+          user: att.user,
           createdAt: att.checkOut || att.checkIn,
           metadata: {
             attendanceId: att._id,

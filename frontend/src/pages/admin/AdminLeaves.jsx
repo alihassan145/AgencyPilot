@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { usePermissions } from "../../hooks/usePermissions";
+import { apiClient } from "../../api/client";
 import LeaveRequestForm from "../../components/LeaveRequestForm";
 import LeaveApprovalCard from "../../components/LeaveApprovalCard";
 import LeaveStatusTracker from "../../components/LeaveStatusTracker";
@@ -43,17 +44,8 @@ const AdminLeaves = () => {
           queryParams.append(key, value);
         }
       });
-
-      const response = await fetch(`/api/leaves?${queryParams.toString()}`, {
-        credentials: "include",
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        setLeaves(data.data || []);
-      } else {
-        console.error("Failed to fetch leaves");
-      }
+      const { data } = await apiClient.get(`/leaves?${queryParams.toString()}`);
+      setLeaves(data?.data || []);
     } catch (error) {
       console.error("Error fetching leaves:", error);
     } finally {
@@ -63,14 +55,8 @@ const AdminLeaves = () => {
 
   const fetchLeaveStats = async () => {
     try {
-      const response = await fetch("/api/leaves/statistics", {
-        credentials: "include",
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        setStats(data.data || {});
-      }
+      const { data } = await apiClient.get("/leaves/statistics");
+      setStats(data?.data || {});
     } catch (error) {
       console.error("Error fetching leave stats:", error);
     }
@@ -78,23 +64,15 @@ const AdminLeaves = () => {
 
   const handleSubmitLeaveRequest = async (formData) => {
     try {
-      const response = await fetch("/api/leaves", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify(formData),
-      });
-
-      if (response.ok) {
+      const response = await apiClient.post("/leaves", formData);
+      if (response?.status >= 200 && response?.status < 300) {
         setShowRequestForm(false);
         fetchLeaves();
         fetchLeaveStats();
         alert("Leave request submitted successfully!");
       } else {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to submit leave request");
+        const error = response?.data;
+        throw new Error(error?.message || "Failed to submit leave request");
       }
     } catch (error) {
       throw error;
@@ -103,22 +81,16 @@ const AdminLeaves = () => {
 
   const handleApproveLeave = async (leaveId, comments) => {
     try {
-      const response = await fetch(`/api/leaves/${leaveId}/approve`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify({ comments }),
+      const response = await apiClient.post(`/leaves/${leaveId}/approve`, {
+        comments,
       });
-
-      if (response.ok) {
+      if (response?.status >= 200 && response?.status < 300) {
         fetchLeaves();
         fetchLeaveStats();
         alert("Leave request approved successfully!");
       } else {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to approve leave request");
+        const error = response?.data;
+        throw new Error(error?.message || "Failed to approve leave request");
       }
     } catch (error) {
       console.error("Error approving leave:", error);
@@ -128,22 +100,16 @@ const AdminLeaves = () => {
 
   const handleRejectLeave = async (leaveId, rejectionReason) => {
     try {
-      const response = await fetch(`/api/leaves/${leaveId}/reject`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify({ rejectionReason }),
+      const response = await apiClient.post(`/leaves/${leaveId}/reject`, {
+        rejectionReason,
       });
-
-      if (response.ok) {
+      if (response?.status >= 200 && response?.status < 300) {
         fetchLeaves();
         fetchLeaveStats();
         alert("Leave request rejected successfully!");
       } else {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to reject leave request");
+        const error = response?.data;
+        throw new Error(error?.message || "Failed to reject leave request");
       }
     } catch (error) {
       console.error("Error rejecting leave:", error);
@@ -153,21 +119,15 @@ const AdminLeaves = () => {
 
   const handleAddComment = async (leaveId, comment) => {
     try {
-      const response = await fetch(`/api/leaves/${leaveId}/comments`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify({ comment }),
+      const response = await apiClient.post(`/leaves/${leaveId}/comments`, {
+        comment,
       });
-
-      if (response.ok) {
+      if (response?.status >= 200 && response?.status < 300) {
         fetchLeaves();
         alert("Comment added successfully!");
       } else {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to add comment");
+        const error = response?.data;
+        throw new Error(error?.message || "Failed to add comment");
       }
     } catch (error) {
       console.error("Error adding comment:", error);

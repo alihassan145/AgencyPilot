@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
 import api from "../api/client";
 
-const AttendanceSummary = ({ userId, showPayoutLink = true }) => {
+const AttendanceSummary = ({ userId, showPayoutLink = true, onNavigate }) => {
   const [summary, setSummary] = useState(null);
   const [monthlyStats, setMonthlyStats] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -231,8 +230,20 @@ const AttendanceSummary = ({ userId, showPayoutLink = true }) => {
 
             {showPayoutLink && (
               <div className="flex items-center justify-center p-4">
-                <Link
-                  to="/payroll"
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (typeof onNavigate === "function") {
+                      onNavigate("payroll");
+                    } else {
+                      // Fallback to app-level navigation event for Dashboard
+                      window.dispatchEvent(
+                        new CustomEvent("dashboard:navigate", {
+                          detail: { tab: "payroll" },
+                        })
+                      );
+                    }
+                  }}
                   className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
                 >
                   View Payout Summary
@@ -247,7 +258,7 @@ const AttendanceSummary = ({ userId, showPayoutLink = true }) => {
                       clipRule="evenodd"
                     />
                   </svg>
-                </Link>
+                </button>
               </div>
             )}
           </div>

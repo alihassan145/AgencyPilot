@@ -194,7 +194,7 @@ const logReportAccess = async (req, res, next) => {
     const action = req.method;
 
     // Log the access attempt
-    const AuditLog = require("../models/AuditLog");
+    const { AuditLog } = require("../models/AuditLog");
 
     await AuditLog.create({
       action: "report_access",

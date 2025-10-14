@@ -14,9 +14,13 @@ import LeadsPipelineChart from "./LeadsPipelineChart";
 import LeadsPerformanceChart from "./LeadsPerformanceChart";
 import LeadsSourceChart from "./LeadsSourceChart";
 import LeadsFollowUpList from "./LeadsFollowUpList";
+import { usePermissions } from "../hooks/usePermissions";
+import AccessDenied from "./AccessDenied";
 
 const LeadsAnalyticsDashboard = () => {
   const dispatch = useDispatch();
+  const { loading: permsLoading, getAccessLevel } = usePermissions();
+  const leadsAccess = getAccessLevel("leads");
   const {
     stats,
     pipelineOverview,
@@ -39,17 +43,23 @@ const LeadsAnalyticsDashboard = () => {
 
   const [refreshing, setRefreshing] = useState(false);
 
-  // Load initial data
+  // Load initial data (only when user has team/all leads access)
   useEffect(() => {
+    if (permsLoading) return;
+    if (leadsAccess !== "team" && leadsAccess !== "all") return;
     loadAnalyticsData();
-  }, [dispatch]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dispatch, permsLoading, leadsAccess]);
 
-  // Reload data when date range changes
+  // Reload data when date range changes (only when user has team/all leads access)
   useEffect(() => {
+    if (permsLoading) return;
+    if (leadsAccess !== "team" && leadsAccess !== "all") return;
     if (dateRange.startDate || dateRange.endDate) {
       loadAnalyticsData();
     }
-  }, [dateRange, dispatch]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dateRange, dispatch, permsLoading, leadsAccess]);
 
   const loadAnalyticsData = async () => {
     setRefreshing(true);
@@ -91,6 +101,26 @@ const LeadsAnalyticsDashboard = () => {
   const formatPercentage = (value) => {
     return `${(value || 0).toFixed(1)}%`;
   };
+
+  // Permission-aware rendering and loading states
+  if (permsLoading) {
+    return (
+      <div className="space-y-6">
+        <LoadingStates.LoadingSpinner />
+      </div>
+    );
+  }
+
+  if (leadsAccess !== "team" && leadsAccess !== "all") {
+    return (
+      <div className="space-y-4">
+        <AccessDenied resource="leads" action="view" />
+        <div className="bg-yellow-50 border border-yellow-200 rounded p-4 text-yellow-800">
+          Analytics require at least team-level access. Please contact an administrator if you need broader visibility.
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -150,7 +180,7 @@ const LeadsAnalyticsDashboard = () => {
       {/* Key Metrics Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {statsLoading ? (
-          <LoadingStates.Card />
+          <LoadingStates.LoadingSpinner />
         ) : (
           <>
             <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
@@ -274,7 +304,7 @@ const LeadsAnalyticsDashboard = () => {
             Pipeline Overview
           </h3>
           {pipelineLoading ? (
-            <LoadingStates.Chart />
+            <LoadingStates.Card />
           ) : (
             <LeadsPipelineChart data={pipelineOverview?.pipeline || []} />
           )}
@@ -286,7 +316,7 @@ const LeadsAnalyticsDashboard = () => {
             Lead Sources
           </h3>
           {sourceLoading ? (
-            <LoadingStates.Chart />
+            <LoadingStates.Card />
           ) : (
             <LeadsSourceChart data={sourceAnalysis || []} />
           )}
@@ -319,11 +349,11 @@ const LeadsAnalyticsDashboard = () => {
             </h3>
           </div>
           <div className="p-6">
-            {followUpLoading ? (
-              <LoadingStates.List />
-            ) : (
-              <LeadsFollowUpList leads={followUpLeads || []} type="followup" />
-            )}
+          {followUpLoading ? (
+            <LoadingStates.Table />
+          ) : (
+            <LeadsFollowUpList leads={followUpLeads || []} type="followup" />
+          )}
           </div>
         </div>
 
@@ -336,7 +366,7 @@ const LeadsAnalyticsDashboard = () => {
           </div>
           <div className="p-6">
             {overdueLoading ? (
-              <LoadingStates.List />
+              <LoadingStates.Table />
             ) : (
               <LeadsFollowUpList leads={overdueLeads || []} type="overdue" />
             )}

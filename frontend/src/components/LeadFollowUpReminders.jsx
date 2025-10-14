@@ -89,7 +89,7 @@ const LeadFollowUpReminders = ({ onClose }) => {
     return (
       <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
         <div className="relative top-20 mx-auto p-5 border w-full max-w-4xl shadow-lg rounded-md bg-white">
-          <LoadingStates.Card />
+          <LoadingStates.LoadingSpinner />
         </div>
       </div>
     );

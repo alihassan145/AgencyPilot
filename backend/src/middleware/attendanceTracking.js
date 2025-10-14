@@ -54,7 +54,7 @@ const autoAttendanceTracking = async (req, res, next) => {
  */
 const validateAttendancePermissions = (req, res, next) => {
   const { employee } = req.query;
-  const { userId } = req.body;
+  const { userId } = req.body || {};
   const targetUserId = employee || userId;
 
   // Employees can only access their own attendance

@@ -1,18 +1,42 @@
 import React, { useState, useEffect } from "react";
 import { StandardButton } from "./StandardButton";
 import { apiClient } from "../api/client";
+import { usePermissions } from "../hooks/usePermissions";
 
 const LeadFilters = ({ filters, onFiltersChange, onClearFilters }) => {
   const [users, setUsers] = useState([]);
   const [showAdvanced, setShowAdvanced] = useState(false);
 
+  const { isAdmin, isManager, user } = usePermissions();
+
   // Fetch users for assignment filter
   useEffect(() => {
     const fetchUsers = async () => {
       try {
-        const response = await apiClient.get("/users");
+        // Admins can list all users; managers can list their team
+        let url = null;
+        if (isAdmin()) {
+          url = "/users";
+        } else if (isManager() && user?.id) {
+          url = `/users/${user.id}/team`;
+        }
+
+        // If neither admin nor manager, skip fetching
+        if (!url) {
+          setUsers([]);
+          return;
+        }
+
+        const response = await apiClient.get(url);
+        const payload = Array.isArray(response.data?.data)
+          ? response.data.data
+          : Array.isArray(response.data?.teamMembers)
+          ? response.data.teamMembers
+          : Array.isArray(response.data)
+          ? response.data
+          : [];
         setUsers(
-          response.data.data.filter(
+          payload.filter(
             (user) =>
               ["admin", "manager", "employee"].includes(user.role) &&
               user.isActive

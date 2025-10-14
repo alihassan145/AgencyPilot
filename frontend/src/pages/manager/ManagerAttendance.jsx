@@ -8,6 +8,12 @@ export default function ManagerAttendance() {
   useEffect(() => {
     dispatch(fetchAttendance());
   }, [dispatch]);
+  // Ensure we always work with an array to avoid runtime errors
+  const list = Array.isArray(items)
+    ? items
+    : Array.isArray(items?.data)
+    ? items.data
+    : [];
   return (
     <div className="max-w-7xl mx-auto p-8 lg:px-8">
       <div className="space-y-6 sm:space-y-8">
@@ -33,8 +39,15 @@ export default function ManagerAttendance() {
                   </td>
                 </tr>
               )}
+              {!loading && list.length === 0 && (
+                <tr>
+                  <td className="p-4 text-gray-500" colSpan={7}>
+                    No attendance records found.
+                  </td>
+                </tr>
+              )}
               {!loading &&
-                items.map((a) => (
+                list.map((a) => (
                   <tr key={a._id} className="text-sm">
                     <td className="px-4 py-3">{a.user?.name || "-"}</td>
                     <td className="px-4 py-3">

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { usePermissions } from "../../hooks/usePermissions";
-import { ConditionalRender } from "../../components/ConditionalRender";
+import { ConditionalRender, AccessLevelGate } from "../../components/ConditionalRender";
 import { LoadingStates } from "../../components/LoadingStates";
 import { StandardPageLayout } from "../../components/StandardPageLayout";
 import { StandardButton } from "../../components/StandardButton";
@@ -15,6 +15,8 @@ import LeadsAnalyticsDashboard from "../../components/LeadsAnalyticsDashboard";
 import LeadFollowUpReminders from "../../components/LeadFollowUpReminders";
 import AdvancedLeadAnalytics from "../../components/AdvancedLeadAnalytics";
 import { apiClient } from "../../api/client";
+import { AccessibleErrorBoundary } from "../../components/AccessibilityComponents";
+import AccessDenied from "../../components/AccessDenied";
 
 const AdminLeads = () => {
   const { hasPerm } = usePermissions();
@@ -70,11 +72,13 @@ const AdminLeads = () => {
     }
   };
 
+  // Avoid unstable function dependency causing re-fetch loops
+  const canViewLeads = hasPerm("leads-view");
   useEffect(() => {
-    if (hasPerm("leads-view")) {
-      fetchLeads();
-    }
-  }, [pagination.page, pagination.limit, filters, sortBy, sortOrder, hasPerm]);
+    if (!canViewLeads) return;
+    fetchLeads();
+    // Only re-run when actual filter/pagination values change or permission flips
+  }, [pagination.page, pagination.limit, filters, sortBy, sortOrder, canViewLeads]);
 
   // Handle lead creation/update
   const handleSaveLead = async (leadData) => {
@@ -374,7 +378,7 @@ const AdminLeads = () => {
 
           {/* Leads Table */}
           {loading ? (
-            <LoadingStates.Table />
+            <LoadingStates.LoadingSpinner />
           ) : (
             <ResponsiveTable
               data={leads}
@@ -396,7 +400,15 @@ const AdminLeads = () => {
           )}
         </>
       ) : (
-        <LeadsAnalyticsDashboard />
+        <AccessLevelGate
+          resource="leads"
+          minLevel={["team", "all"]}
+          fallback={<AccessDenied resource="leads" action="view" />}
+        >
+          <AccessibleErrorBoundary fallback={<div className="p-4 bg-red-50 border border-red-200 rounded">Failed to load analytics. Please try again.</div>}>
+            <LeadsAnalyticsDashboard />
+          </AccessibleErrorBoundary>
+        </AccessLevelGate>
       )}
 
       {/* Lead Form Modal */}

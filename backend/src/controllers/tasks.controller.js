@@ -158,7 +158,7 @@ const updateTask = asyncHandler(async (req, res) => {
     // Check if client can access this task
     const hasAccess =
       (task.client && task.client.toString() === req.user.client.toString()) ||
-      task.assignedTo.toString() === req.user.id;
+      (task.assignedTo && task.assignedTo.toString() === req.user.id);
 
     if (!hasAccess) {
       return res.status(403).json({ message: "Access denied" });
