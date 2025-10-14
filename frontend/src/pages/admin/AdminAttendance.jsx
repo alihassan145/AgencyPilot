@@ -1,81 +1,44 @@
 import React, { useEffect, useState } from "react";
-import AttendanceSummary from "../../components/AttendanceSummary";
-import AttendanceHistory from "../../components/AttendanceHistory";
-import AttendanceDashboard from "../../components/AttendanceDashboard";
-import AttendanceNotifications from "../../components/AttendanceNotifications";
-import AttendanceSettings from "../../components/AttendanceSettings";
+import { useDispatch, useSelector } from "react-redux";
+import { fetchAttendance } from "../../store/attendanceSlice";
 import api from "../../api/client";
 import { usePermissions } from "../../hooks/usePermissions";
-import { useAuth } from "../../context/AuthContext";
 
 export default function AdminAttendance() {
   const { hasPerm } = usePermissions();
-  const { user } = useAuth();
-
+  
   // Permission checks for attendance operations
-  const canViewAttendance = hasPerm("attendance-view");
-  const canEditAttendance = hasPerm("attendance-edit");
-  const isAdmin = user?.role === "admin";
-  const isManager = user?.role === "manager";
-
+  const canViewAttendance = hasPerm('attendance-view');
+  const canAddAttendance = hasPerm('attendance-add');
+  const canEditAttendance = hasPerm('attendance-edit');
+  const canDeleteAttendance = hasPerm('attendance-delete');
+  const canExportAttendance = hasPerm('attendance-export');
+  
+  const dispatch = useDispatch();
+  const { items, loading } = useSelector((s) => s.attendance);
   const [employees, setEmployees] = useState([]);
-  const [selectedEmployee, setSelectedEmployee] = useState("");
-  const [teamStats, setTeamStats] = useState(null);
-  const [attendanceAlerts, setAttendanceAlerts] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [employee, setEmployee] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  
+  useEffect(() => {
+    if (!canViewAttendance) return;
+    (async () => {
+      try {
+        const { data } = await api.get("/users");
+        setEmployees(data || []);
+      } catch {}
+    })();
+  }, [canViewAttendance]);
 
   useEffect(() => {
     if (!canViewAttendance) return;
-    fetchEmployees();
-    fetchTeamStats();
-    fetchAttendanceAlerts();
-  }, [canViewAttendance]);
-
-  const fetchEmployees = async () => {
-    try {
-      const { data } = await api.get("/users");
-      setEmployees(data || []);
-    } catch (error) {
-      console.error("Failed to fetch employees:", error);
-    }
-  };
-
-  const fetchTeamStats = async () => {
-    try {
-      const response = await api.get("/attendance/stats/team");
-      setTeamStats(response.data.data);
-    } catch (error) {
-      console.error("Failed to fetch team stats:", error);
-    }
-  };
-
-  const fetchAttendanceAlerts = async () => {
-    try {
-      const response = await api.get("/attendance/alerts");
-      setAttendanceAlerts(response.data.data || []);
-    } catch (error) {
-      console.error("Failed to fetch attendance alerts:", error);
-    }
-  };
-
-  const markAttendanceOverride = async (userId, date, status, notes) => {
-    try {
-      setLoading(true);
-      await api.post("/attendance/override", {
-        userId,
-        date,
-        status,
-        notes,
-      });
-      // Refresh data
-      fetchTeamStats();
-      fetchAttendanceAlerts();
-    } catch (error) {
-      console.error("Failed to mark attendance override:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
+    const params = {};
+    if (employee) params.employee = employee;
+    if (from) params.from = from;
+    if (to) params.to = to;
+    dispatch(fetchAttendance(params));
+  }, [dispatch, employee, from, to, canViewAttendance]);
 
   // Conditional rendering AFTER all hooks
   if (!canViewAttendance) {
@@ -83,12 +46,8 @@ export default function AdminAttendance() {
       <div className="max-w-7xl mx-auto p-8 lg:px-8">
         <div className="space-y-6 sm:space-y-8">
           <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
-            <h2 className="text-xl font-semibold text-red-800 mb-2">
-              Access Denied
-            </h2>
-            <p className="text-red-600">
-              You don't have permission to view attendance records.
-            </p>
+            <h2 className="text-xl font-semibold text-red-800 mb-2">Access Denied</h2>
+            <p className="text-red-600">You don't have permission to view attendance records.</p>
           </div>
         </div>
       </div>
@@ -98,126 +57,113 @@ export default function AdminAttendance() {
   return (
     <div className="max-w-7xl mx-auto p-8 lg:px-8">
       <div className="space-y-6 sm:space-y-8">
-        {/* Header */}
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-3xl font-bold text-gray-900">
-              Attendance Management
+              Attendance Center
             </h1>
-            <p className="text-gray-600">
-              Monitor team attendance and working hours
-            </p>
+            <p className="text-gray-600">Track check-in/out and hours</p>
           </div>
         </div>
 
-        {/* Attendance Dashboard with Visualizations */}
-        <AttendanceDashboard isAdmin={isAdmin} isManager={isManager} />
+        <div className="bg-white rounded-lg shadow p-6 grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div>
+            <label className="block text-sm text-gray-700 mb-1">Employee</label>
+            <select
+              value={employee}
+              onChange={(e) => setEmployee(e.target.value)}
+              className="w-full border rounded px-3 py-2"
+            >
+              <option value="">All</option>
+              {employees.map((u) => (
+                <option key={u._id} value={u._id}>
+                  {u.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm text-gray-700 mb-1">From</label>
+            <input
+              type="date"
+              value={from}
+              onChange={(e) => setFrom(e.target.value)}
+              className="w-full border rounded px-3 py-2"
+            />
+          </div>
+          <div>
+            <label className="block text-sm text-gray-700 mb-1">To</label>
+            <input
+              type="date"
+              value={to}
+              onChange={(e) => setTo(e.target.value)}
+              className="w-full border rounded px-3 py-2"
+            />
+          </div>
+          <div className="flex items-end">
+            <button
+              onClick={() => {
+                setEmployee("");
+                setFrom("");
+                setTo("");
+              }}
+              className="px-4 py-2 rounded border w-full"
+            >
+              Clear
+            </button>
+          </div>
+        </div>
 
-        {/* Attendance Notifications and Alerts */}
-        <AttendanceNotifications isAdmin={isAdmin} />
-
-        {/* Attendance Settings (Admin Only) */}
-        {isAdmin && <AttendanceSettings isAdmin={isAdmin} />}
-
-        {/* Employee Selection */}
-        <div className="bg-white rounded-lg shadow p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-medium text-gray-900">
-              Employee Attendance Details
-            </h3>
-            <div className="flex items-center space-x-4">
-              <label className="block text-sm font-medium text-gray-700">
-                Select Employee:
-              </label>
-              <select
-                value={selectedEmployee}
-                onChange={(e) => setSelectedEmployee(e.target.value)}
-                className="border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500"
-              >
-                <option value="">Select an employee</option>
-                {employees.map((employee) => (
-                  <option key={employee._id} value={employee._id}>
-                    {employee.name} ({employee.email})
-                  </option>
+        <div className="bg-white rounded-lg shadow overflow-x-auto">
+          <table className="w-full">
+            <thead className="bg-gray-50">
+              <tr className="text-left text-sm text-gray-500">
+                <th className="px-4 py-3">Employee</th>
+                <th className="px-4 py-3">Date</th>
+                <th className="px-4 py-3">Check In</th>
+                <th className="px-4 py-3">Check Out</th>
+                <th className="px-4 py-3">Hours</th>
+                <th className="px-4 py-3">Late</th>
+                <th className="px-4 py-3">Late Minutes</th>
+                <th className="px-4 py-3">Left Early</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {loading && (
+                <tr>
+                  <td className="p-4 text-gray-500" colSpan={8}>
+                    Loading...
+                  </td>
+                </tr>
+              )}
+              {!loading &&
+                items.map((a) => (
+                  <tr key={a._id} className="text-sm">
+                    <td className="px-4 py-3">{a.user?.name || "-"}</td>
+                    <td className="px-4 py-3">
+                      {a.date ? new Date(a.date).toLocaleDateString() : "-"}
+                    </td>
+                    <td className="px-4 py-3">
+                      {a.checkIn ? new Date(a.checkIn).toLocaleTimeString() : "-"}
+                    </td>
+                    <td className="px-4 py-3">
+                      {a.checkOut
+                        ? new Date(a.checkOut).toLocaleTimeString()
+                        : "-"}
+                    </td>
+                    <td className="px-4 py-3">
+                      {a.totalHours?.toFixed
+                        ? a.totalHours.toFixed(2)
+                        : a.totalHours}
+                    </td>
+                    <td className="px-4 py-3">{a.wasLate ? "Yes" : "No"}</td>
+                    <td className="px-4 py-3">{typeof a.lateMinutes === "number" ? a.lateMinutes : "-"}</td>
+                    <td className="px-4 py-3">{a.leftEarly ? "Yes" : "No"}</td>
+                  </tr>
                 ))}
-              </select>
-            </div>
-          </div>
-
-          {selectedEmployee ? (
-            <div className="space-y-6">
-              {/* Selected Employee Summary */}
-              <AttendanceSummary
-                userId={selectedEmployee}
-                showPayoutLink={false}
-              />
-
-              {/* Selected Employee History */}
-              <AttendanceHistory userId={selectedEmployee} limit={50} />
-            </div>
-          ) : (
-            <div className="text-center py-12 text-gray-500">
-              <svg
-                className="w-12 h-12 text-gray-400 mx-auto mb-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                />
-              </svg>
-              <p className="text-lg font-medium">
-                Select an employee to view their attendance details
-              </p>
-              <p className="text-sm">
-                Choose from the dropdown above to see detailed attendance
-                information
-              </p>
-            </div>
-          )}
+            </tbody>
+          </table>
         </div>
-
-        {/* Admin Override Section */}
-        {canEditAttendance && (
-          <div className="bg-white rounded-lg shadow p-6">
-            <h3 className="text-lg font-medium text-gray-900 mb-4">
-              Admin Override
-            </h3>
-            <p className="text-sm text-gray-600 mb-4">
-              Use this section to manually mark attendance for employees when
-              needed.
-            </p>
-            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-              <div className="flex">
-                <svg
-                  className="w-5 h-5 text-yellow-400 mr-3 mt-0.5"
-                  fill="currentColor"
-                  viewBox="0 0 20 20"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
-                    clipRule="evenodd"
-                  />
-                </svg>
-                <div>
-                  <p className="text-yellow-800 font-medium">
-                    Admin Override Feature
-                  </p>
-                  <p className="text-yellow-700 text-sm">
-                    This feature allows administrators to manually mark
-                    attendance. Use with caution and ensure proper
-                    documentation.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );

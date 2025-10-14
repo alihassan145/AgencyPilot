@@ -423,7 +423,9 @@ function TaskRequestModal({ projects, onClose, onSubmit }) {
       onClose();
     } catch (err) {
       const message =
-        err?.response?.data?.message || err?.message || "Failed to submit task request";
+        err?.response?.data?.message ||
+        err?.message ||
+        "Failed to submit task request";
       setError(message);
     } finally {
       setSubmitting(false);
