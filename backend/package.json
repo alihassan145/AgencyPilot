@@ -7,9 +7,9 @@
     "start": "node src/server.js",
     "lint": "echo 'no linter configured'",
     "seed": "node src/seed/seed.js",
-    "test": "jest --run",
+    "test": "jest",
     "test:watch": "jest --watch",
-    "test:coverage": "jest --coverage --run"
+    "test:coverage": "jest --coverage"
   },
   "keywords": [],
   "author": "",
